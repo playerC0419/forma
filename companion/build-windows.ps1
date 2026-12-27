@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string] $PackagePath = (Join-Path $PSScriptRoot '..\Forma-Companion-Windows-x64-1.2.zip'),
+    [string] $PackagePath = (Join-Path $PSScriptRoot '..\Forma-Companion-Windows-x64-1.2.1.zip'),
     [string] $OutputPath = (Join-Path $PSScriptRoot '..\Forma.exe')
 )
 Set-StrictMode -Version Latest
@@ -24,7 +24,7 @@ try {
     [IO.File]::WriteAllText($stamp,$hash,[Text.Encoding]::ASCII)
     $zip = [IO.Compression.ZipFile]::OpenRead($payload)
     try {
-        foreach ($required in @('runtime/LICENSE','runtime/node.exe','app/server.mjs','app/public/index.html','app/public/icon-192.png')) {
+        foreach ($required in @('runtime/LICENSE','runtime/node.exe','app/server.mjs','app/network.mjs','app/public/index.html','app/public/icon-192.png')) {
             if (-not $zip.GetEntry($required)) { throw "Missing $required" }
         }
         $png = $zip.GetEntry('app/public/icon-192.png')

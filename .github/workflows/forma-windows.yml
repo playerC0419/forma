@@ -30,7 +30,9 @@ jobs:
             if (-not (Test-Path -LiteralPath $license)) {continue}
             $signature = Get-AuthenticodeSignature -FilePath $bin.FullName
             if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'OpenJS Foundation') {continue}
-            if ($bin.VersionInfo.FileMajorPart -notin @(22,24)) {continue}
+            if ($bin.VersionInfo.FileMajorPart -ne 24) {continue}
+            $hasProxy = & $bin.FullName -p "typeof require('node:http').setGlobalProxyFromEnv"
+            if ($hasProxy -ne 'function') {continue}
             $node = $bin.FullName
             break
           }
@@ -44,7 +46,9 @@ jobs:
             & $node --check $script.FullName
             if ($LASTEXITCODE -ne 0) {throw "Invalid source $($script.Name)"}
           }
-          $zip = Join-Path $env:RUNNER_TEMP 'Forma-Companion-Windows-x64-1.2.zip'
+          & $node --test companion/tests/first-login.test.mjs companion/tests/login.test.mjs companion/tests/network.test.mjs
+          if ($LASTEXITCODE -ne 0) {throw 'Companion login regression tests failed'}
+          $zip = Join-Path $env:RUNNER_TEMP 'Forma-Companion-Windows-x64-1.2.1.zip'
           $archive=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)
           try {
             foreach ($entry in Get-ChildItem -File -Recurse -LiteralPath $pkg) {
@@ -66,5 +70,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create companion-v1.2.0 "$env:RUNNER_TEMP/Forma.exe" "$env:RUNNER_TEMP/SHA256.txt" --target "$env:GITHUB_SHA" --title "Forma 电脑伴侣 1.2 · Windows x64" --notes "下载 Forma.exe，双击打开本机登录页。首次运行会将随附文件解压到当前用户的本地应用目录，可自愿启用网页唤起。此版本未经代码签名，请核对来源和 SHA256.txt。验证及生成会使用个人 ChatGPT 套餐额度。"
+          gh release create companion-v1.2.1 "$env:RUNNER_TEMP/Forma.exe" "$env:RUNNER_TEMP/SHA256.txt" --target "$env:GITHUB_SHA" --title "Forma 电脑伴侣 1.2.1 · Windows x64" --notes "先退出旧伴侣，再双击新版 Forma.exe。登录页右上角应显示 1.2.1。本次修复重复写入设备登记的问题，增加备用目录、分步错误提示和登录网络检查。首次运行会将随附文件解压到当前用户的本地应用目录，可自愿启用网页唤起。此版本未经代码签名，请核对来源和 SHA256.txt。验证及生成会使用个人 ChatGPT 套餐额度。"
           if ($LASTEXITCODE -ne 0) {throw 'Release not created'}

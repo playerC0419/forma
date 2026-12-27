@@ -14,7 +14,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Forma")]
 [assembly: AssemblyDescription("Forma 电脑伴侣")]
 [assembly: AssemblyProduct("Forma")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
 
 internal sealed class Forma : Form
 {
@@ -25,7 +25,7 @@ internal sealed class Forma : Form
     string root;
     bool busy, other, closing;
     static readonly string[] permitted = (
-        "runtime/LICENSE runtime/node.exe app/connect.mjs app/plan.mjs app/brain.mjs app/studio.mjs app/server.mjs app/package.json app/windows-launch.mjs").Split(' ');
+        "runtime/LICENSE runtime/node.exe app/connect.mjs app/plan.mjs app/brain.mjs app/studio.mjs app/server.mjs app/network.mjs app/package.json app/windows-launch.mjs").Split(' ');
     static readonly string[] assets = (
         "app.js apple-touch-icon.png art.js boot.js brand.svg brief.css brief.js companion.css companion.js connect.css directions.js discover.css discover.js discovery-client.js engine.js explore.css explore.js fusion.css fusion.js handoff.js icon-192.png icon-512.png icons.js index.html lab.css lab.js manifest.webmanifest modes.css preferences.js profile.js qr.svg reverse.css reverse.js story-pictures.js style.css templates.js trip-pictures.js trip-planner.js visual-pictures.js work-pictures.js").Split(' ');
 
@@ -42,12 +42,13 @@ internal sealed class Forma : Form
                     try {
                         for(int i=0;i<35 && !child.HasExited;i++) {
                             System.Threading.Thread.Sleep(200);
-                            if (!Ready() || child.HasExited) continue;
+                            if (!Ready() || !CurrentVersion() || child.HasExited) continue;
                             var req=(HttpWebRequest)WebRequest.Create(Address+"connect");
                             req.AllowAutoRedirect=false;req.Proxy=null;req.Timeout=3000;
                             using(var res=(HttpWebResponse)req.GetResponse())
                             using(var input=new StreamReader(res.GetResponseStream())) {
-                                if(res.StatusCode==HttpStatusCode.OK && input.ReadToEnd().Contains("使用 ChatGPT 继续")) return;
+                                string page=input.ReadToEnd();
+                                if(res.StatusCode==HttpStatusCode.OK && page.Contains("使用 ChatGPT 继续") && page.Contains("本机伴侣 1.2.1")) return;
                             }
                             break;
                         }
@@ -63,7 +64,7 @@ internal sealed class Forma : Form
 
     Forma()
     {
-        Text = "Forma · 电脑伴侣";
+        Text = "Forma · 电脑伴侣 1.2.1";
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -134,7 +135,7 @@ internal sealed class Forma : Form
             stream.Position = 0;
             var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (string.IsNullOrEmpty(baseDir) || !Path.IsPathRooted(baseDir)) throw new IOException();
-            foreach (string part in new string[] {"Forma","Desktop","v1.2-"+expected.Substring(0,16)}) {
+            foreach (string part in new string[] {"Forma","Desktop","v1.2.1-"+expected.Substring(0,16)}) {
                 baseDir = Path.Combine(baseDir,part);
                 DirectorySafe(baseDir);
             }
@@ -171,7 +172,7 @@ internal sealed class Forma : Form
         config.UseShellExecute = false;
         config.CreateNoWindow = true;
         config.WorkingDirectory = root;
-        foreach (string k in ("NODE_OPTIONS NODE_PATH NODE_DEBUG NODE_DEBUG_NATIVE NODE_EXTRA_CA_CERTS NODE_TLS_REJECT_UNAUTHORIZED NODE_REDIRECT_WARNINGS NODE_V8_COVERAGE NODE_COMPILE_CACHE NODE_REPL_EXTERNAL_MODULE NODE_USE_ENV_PROXY NODE_USE_SYSTEM_CA SSLKEYLOGFILE SSL_CERT_FILE SSL_CERT_DIR OPENSSL_CONF OPENSSL_MODULES FORMA_QA FORMA_DATA").Split(' '))
+        foreach (string k in ("NODE_OPTIONS NODE_PATH NODE_DEBUG NODE_DEBUG_NATIVE NODE_EXTRA_CA_CERTS NODE_TLS_REJECT_UNAUTHORIZED NODE_REDIRECT_WARNINGS NODE_V8_COVERAGE NODE_COMPILE_CACHE NODE_REPL_EXTERNAL_MODULE NODE_USE_ENV_PROXY SSLKEYLOGFILE SSL_CERT_FILE SSL_CERT_DIR OPENSSL_CONF OPENSSL_MODULES FORMA_QA FORMA_DATA").Split(' '))
             config.EnvironmentVariables.Remove(k);
         return config;
     }
@@ -198,6 +199,18 @@ internal sealed class Forma : Form
             }
         } catch { return false; }
     }
+    static bool CurrentVersion()
+    {
+        try {
+            var req=(HttpWebRequest)WebRequest.Create(Address+"companion-version");
+            req.Proxy=null;req.Timeout=req.ReadWriteTimeout=1000;req.AllowAutoRedirect=false;
+            using(var res=(HttpWebResponse)req.GetResponse())
+            using(var input=new StreamReader(res.GetResponseStream())) {
+                char[] text=new char[12];
+                return res.StatusCode==HttpStatusCode.OK && new string(text,0,input.ReadBlock(text,0,text.Length))=="1.2.1";
+            }
+        } catch { return false; }
+    }
     void Busy(bool value)
     {
         busy = value;
@@ -219,6 +232,14 @@ internal sealed class Forma : Form
             other = await Task.Run(new Func<bool>(Ready));
             if (closing) return;
             if (other) {
+                if (!await Task.Run(new Func<bool>(CurrentVersion))) {
+                    if (closing) return;
+                    other=false;
+                    state.Text="已有其他版本的伴侣在运行";
+                    info.Text="请先在原伴侣窗口停止并退出，再点击下方的重新启动。关闭原伴侣会结束原有登录。";
+                    return;
+                }
+                if (closing) return;
                 state.Text = "本机已有伴侣在运行";
                 info.Text = "如果这是你已开启的 Forma，请点击打开登录页。退出此窗口不会中断原有服务。";
                 open.Text = "打开登录页"; closeApp.Text = "退出窗口"; return;
@@ -231,7 +252,7 @@ internal sealed class Forma : Form
                 if (!Running()) break;
                 bool ready = await Task.Run(new Func<bool>(Ready));
                 if (closing) return;
-                if (ready && Running()) {
+                if (ready && Running() && CurrentVersion()) {
                     state.Text = "本机工作台已就绪";
                     info.Text = "在浏览器中登录 ChatGPT 并授权。使用时请保持本窗口打开，退出将清除本次登录。";
                     open.Text = "重新打开登录页"; closeApp.Text = "停止并退出";

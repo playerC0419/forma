@@ -2,8 +2,8 @@
 // Based on Forma's local/plan.mjs. Only registration IDs persist. Authentication
 // tokens never leave this process except in requests to OpenAI over HTTPS.
 import {createHash,randomBytes,randomUUID,timingSafeEqual,createPublicKey,verify} from 'node:crypto';
-import {existsSync,mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
-import {join} from 'node:path';
+import {mkdirSync,readFileSync,writeFileSync,renameSync,unlinkSync} from 'node:fs';
+import {join,dirname} from 'node:path';
 
 const issuer='https://auth.openai.com', root=issuer+'/api/accounts';
 const resource='https://api.openai.com/v1';
@@ -19,6 +19,25 @@ function equal(a,b) {
 const permitted=scope=>['resource.invoke','chatgpt.tokens.use.direct'].every(s=>String(scope).split(/\s+/).includes(s));
 const allowedID=id=>typeof id==='string'&&id!=='dynamic_agent_client'&&/^[\w.-]{5,220}$/.test(id);
 const fail=code=>{throw Object.assign(Error(code),{code})};
+const safeCodes=new Set(('state profile declined authorize registration exchange scope signin identity signature plan_limit rate_limit plan_unavailable ineligible capability model catalog mismatch incomplete timeout input size format upstream storage_invalid storage_denied storage_full storage_busy storage_path storage_error grant_expired login_denied login_network').split(' '));
+export function failureCode(e,stage){
+ if(safeCodes.has(e?.code))return e.code;
+ if(stage==='storage'){
+  if(e instanceof SyntaxError)return 'storage_invalid';
+  if(['EACCES','EPERM','EROFS'].includes(e?.code))return 'storage_denied';
+  if(['ENOSPC','EDQUOT'].includes(e?.code))return 'storage_full';
+  if(['EBUSY','ETXTBSY'].includes(e?.code))return 'storage_busy';
+  if(['EISDIR','ENOTDIR','ENOENT','ENAMETOOLONG','EEXIST'].includes(e?.code))return 'storage_path';
+  return 'storage_error';
+ }
+ const reasons=[e?.code,e?.cause?.code,...(Array.isArray(e?.cause?.errors)?e.cause.errors.map(x=>x?.code):[])];
+ if(reasons.some(x=>x==='ENOTFOUND'||x==='EAI_AGAIN'))return 'dns';
+ if(reasons.some(x=>typeof x==='string'&&/CERT|TLS|SSL|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER/.test(x)))return 'tls';
+ if(reasons.includes('ECONNREFUSED'))return 'refused';
+ if(e?.name==='TimeoutError'||reasons.some(x=>x==='ETIMEDOUT'||String(x).includes('_TIMEOUT')))return 'timeout';
+ if(stage==='identity'&&e instanceof SyntaxError)return 'identity';
+ return stage==='prepare'?'prepare':stage==='exchange'||stage==='identity'?'login_network':'network';
+}
 async function json(res){try{return await res.json()}catch{fail('format')}}
 const serviceErrors=new Map([
  ['subscription_sharing_usage_limit_exceeded','plan_limit'],
@@ -97,28 +116,52 @@ export async function readStream(res) {
 }
 
 // Load only on the first visit to the connection page or a sign-in attempt.
-function registrations(folder){
- const file=join(folder,'host.json');
- let saved;
+function registrations(folder,alternate){
+ const primary=join(folder,'host.json');
+ const fallback=alternate&&join(alternate,'host.json');
+ let saved,file=primary,persisted=false;
+ function read(path){
+  try{return JSON.parse(readFileSync(path,'utf8').replace(/^\uFEFF/,''))}
+  catch(e){if(e.code==='ENOENT'||e.code==='ENOTDIR')return undefined;throw e}
+ }
  function load(){
   if(saved)return saved;
-  const x=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{host:'urn:uuid:'+randomUUID(),profiles:[]};
-  if(!/^urn:uuid:[a-f0-9-]{36}$/.test(x.host)||!Array.isArray(x.profiles)||
-     !x.profiles.every(p=>allowedID(p.id)&&/^[A-Za-z0-9_-]{43}$/.test(p.subject)))fail('registration');
+  let x=read(primary);
+  if(x===undefined&&fallback){
+   x=read(fallback);
+   if(x!==undefined)file=fallback;
+  }
+  if(x===undefined)x={host:'urn:uuid:'+randomUUID(),profiles:[]};
+  else persisted=true;
+  if(!/^urn:uuid:[a-f0-9-]{36}$/.test(x?.host)||!Array.isArray(x.profiles)||
+     !x.profiles.every(p=>allowedID(p?.id)&&/^[A-Za-z0-9_-]{43}$/.test(p.subject)))fail('storage_invalid');
   saved={host:x.host,profiles:x.profiles.map(({id,subject,welcome})=>({id,subject,welcome:welcome===true}))};
   return saved;
  }
- function save(data){
-  mkdirSync(folder,{recursive:true,mode:0o700});
-  const tmp=file+'.'+randomUUID();
+ function write(dest,data){
+  mkdirSync(dirname(dest),{recursive:true,mode:0o700});
+  const tmp=dest+'.'+randomUUID();
   writeFileSync(tmp,JSON.stringify(data),{mode:0o600,flag:'wx'});
-  renameSync(tmp,file);saved=data;
+  try{renameSync(tmp,dest)}
+  catch(e){try{unlinkSync(tmp)}catch{}throw e}
+ }
+ function save(data){
+  // A returning login does not change registration. Never replace an existing
+  // host with a new one when a read or a later profile update fails.
+  if(persisted&&data===saved)return;
+  try{write(file,data)}
+  catch(e){
+   if(persisted||!fallback||file!==primary||!['EPERM','EACCES','EBUSY','EROFS','ENOENT','EEXIST','ENOTDIR'].includes(e.code))throw e;
+   write(fallback,data);file=fallback;
+  }
+  persisted=true;saved=data;
  }
  return {load,save};
 }
 
-export function plan(folder,{store=registrations(folder),transport=fetch,identify=validateIdentity}={}){
+export function plan(folder,{alternate,store=registrations(folder,alternate),transport=fetch,identify=validateIdentity,network=()=> 'direct'}={}){
  let session=null,pending=null,error='',step='idle',model='',verified=false;
+ let failureStage='',retryId='',check='';
  const request=(url,init={})=>transport(url,{signal:AbortSignal.timeout(22000),...init,credentials:'omit',redirect:'error',cache:'no-store'});
  const post=(url,params)=>request(url,{method:'POST',body:new URLSearchParams(params)});
  const bearer=key=>({Authorization:'Bearer '+key});
@@ -128,9 +171,11 @@ export function plan(folder,{store=registrations(folder),transport=fetch,identif
  }
  function start(profile=''){
   if(session)fail('state');
-  const device=store.load(),saved=device.profiles.find(p=>p.id===profile);
+  pending=null;step='storage';check='';
+  const device=store.load(),saved=device.profiles.find(p=>p.id===profile)||(profile&&retryId===profile?{id:retryId}:null);
   if(profile&&!saved)fail('profile');
   store.save(device);
+  step='prepare';failureStage='';
   pending={state:fresh(),nonce:fresh(),verifier:fresh(),expires:Date.now()+600000,saved};
   const params={client_id:saved?.id||'dynamic_agent_client',ext_agent_host_id:device.host,response_type:'code',
    redirect_uri,scope:scopes,resource,state:pending.state,nonce:pending.nonce,
@@ -144,6 +189,9 @@ export function plan(folder,{store=registrations(folder),transport=fetch,identif
   if(!response.ok){
    const detail=(await response.json().catch(()=>null))?.error;
    if(active&&refreshFailures.has(detail?.code||detail)){drop(active);fail('signin')}
+   if(!active&&(detail?.code||detail)==='invalid_grant')fail('grant_expired');
+   if(response.status===429)fail('rate_limit');
+   if(response.status===403)fail('login_denied');
    fail(response.status>=500?'plan_unavailable':'exchange');
   }
   const data=await json(response);
@@ -184,13 +232,13 @@ export function plan(folder,{store=registrations(folder),transport=fetch,identif
    return reply;
   }catch(e){
    if(e.code==='signin'||e.code==='scope')drop(s);
-   if(session===s&&['plan_limit','ineligible'].includes(e.code)){verified=false;error=e.code;step='failed'}
+   if(session===s&&['plan_limit','ineligible'].includes(e.code)){verified=false;failed(e)}
    throw e;
   }
  }
  async function test(){
   const s=session;if(!s)fail('signin');
-  step='models';verified=false;error='';
+  step='models';verified=false;error='';failureStage='';check='';
   const response=await request(resource+'/models',{headers:bearer(await credential(s))});
   await checkResponse(response);
   const data=await json(response);
@@ -209,21 +257,26 @@ export function plan(folder,{store=registrations(folder),transport=fetch,identif
  async function callback(q){
   if(session||!pending||pending.expires<=Date.now()||q.getAll('state').length!==1||!equal(q.get('state'),pending.state))fail('state');
   const a=pending;pending=null;
-  if(q.has('error'))fail(q.get('error')==='access_denied'?'declined':'authorize');
+  if(q.has('error')){retryId='';fail(q.get('error')==='access_denied'?'declined':'authorize')}
   const id=q.get('client_id')||a.saved?.id;
   if(q.getAll('code').length!==1||!q.get('code')||q.getAll('client_id').length>1||!allowedID(id)||(a.saved&&a.saved.id!==id))fail('registration');
-  step='exchange';
+  // Only keep the issued public client ID for a fresh sign-in. Never replay a code.
+  retryId=id;step='exchange';
   const d=await exchange({grant_type:'authorization_code',client_id:id,code:q.get('code'),code_verifier:a.verifier,redirect_uri});
+  step='storage';
   const device=store.load(),profile=device.profiles.find(p=>p.id===id);
+  step='identity';
   const user=await identify(d.id_token,id,a.nonce,profile?.subject,request);
   if(!permitted(d.scope))fail('scope');
+  step='storage';
   if(!profile)store.save({...device,profiles:[...device.profiles,{id,subject:user.subject,welcome:false}]});
+  retryId='';
   session={id,...user,access:d.access_token,refresh:d.refresh_token,scope:d.scope,until:Date.now()+d.expires_in*1000,
    models:[],stop:new AbortController(),welcome:!profile?.welcome};model='';verified=false;
   await test();
  }
  async function logout(){
-  const old=session;drop(old);pending=null;step='idle';verified=false;error='';
+  const old=session;drop(old);pending=null;step='idle';verified=false;error='';retryId='';failureStage='';check='';
   if(!old?.refresh)return true;
   if(old.refreshing)await old.refreshing.catch(()=>{});
   try{
@@ -243,22 +296,35 @@ export function plan(folder,{store=registrations(folder),transport=fetch,identif
  }
  function dismiss(){
   if(!session?.welcome)return;
+  step='storage';
   const x=store.load();
   store.save({...x,profiles:x.profiles.map(p=>p.id===session.id?{...p,welcome:true}:p)});
-  session.welcome=false;
+  session.welcome=false;step='ok';error='';failureStage='';
+ }
+ function failed(e){
+  if(e?.code==='signin'||e?.code==='scope')drop(session);
+  if(step!=='failed')failureStage=step;
+  error=failureCode(e,failureStage);step='failed';
+ }
+ function profiles(){
+  try{return store.load().profiles.map(p=>p.id)}
+  catch(e){step='storage';failed(e);return []}
+ }
+ async function diagnose(){
+  check='checking';
+  try{
+   const response=await request(issuer+'/.well-known/openid-configuration',{signal:AbortSignal.timeout(8500)});
+   if(!response.ok)fail(response.status===403?'login_denied':'upstream');
+   const info=await json(response);
+   check=info?.issuer===issuer?'ok':'format';
+  }catch(e){check=failureCode(e,'exchange')}
  }
  function status(){
   if(session&&!session.refresh&&session.until<=Date.now()){drop(session);error='signin'}
   return {available:!!(session&&verified),signed:!!session,model,account:session?.email||'',models:session?.models||[],
-   welcome:!!(session?.welcome&&verified),step,error};
+   welcome:!!(session?.welcome&&verified),step,error,failureStage,retryId,check,network:network()};
  }
- return {start,callback,ask,test,logout,status,dismiss,
-  profiles:()=>store.load().profiles.map(p=>p.id),
-  choose(v){if(!session?.models.some(m=>m.slug===v))fail('model');model=v;verified=false},
-  failed(e){
-   if(e?.code==='signin'||e?.code==='scope')drop(session);
-   error=typeof e?.code==='string'&&/^[a-z_]+$/.test(e.code)?e.code:(e?.name==='TimeoutError'?'timeout':'network');
-   step='failed';
-  }};
+ return {start,callback,ask,test,logout,status,dismiss,profiles,diagnose,failed,
+  choose(v){if(!session?.models.some(m=>m.slug===v))fail('model');model=v;verified=false}};
 }
 

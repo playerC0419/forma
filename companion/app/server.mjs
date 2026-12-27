@@ -9,6 +9,7 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {plan} from './plan.mjs';
 import {connectPage,explain} from './connect.mjs';
+import {configureNetwork} from './network.mjs';
 
 export const host='127.0.0.1',port=4719,origin='http://'+host+':'+port;
 const folder=fileURLToPath(new URL('./public/',import.meta.url));
@@ -24,7 +25,7 @@ const policy=[
  "form-action 'self' https://auth.openai.com https://chatgpt.com"
 ].join('; ');
 const routes=new Set(['status','match','explore','refine','studio']);
-const formActions=new Set(['login','test','logout','welcome']);
+const formActions=new Set(['login','test','logout','welcome','diagnose']);
 const fresh=()=>randomBytes(32).toString('base64url');
 function reject(code){throw Object.assign(new Error(code),{code})}
 async function read(req,max){
@@ -94,9 +95,10 @@ export function handler({auth,respond,loadAsset=name=>readFile(join(folder,name)
     const external=(h.origin!==undefined&&h.origin!==origin)||
      (h['sec-fetch-site']&&!['same-origin','none'].includes(h['sec-fetch-site']));
     if(external&&(h['sec-fetch-mode']!=='navigate'||!['/','/index.html','/connect','/auth/callback'].includes(path)))return send(403);
+    if(path==='/companion-version')return send(200,'1.2.1','text/plain');
     if(path==='/connect'){
-     const s=auth.status();
-     return send(200,connectPage({status:s,profiles:s.signed?[]:auth.profiles(),formKey,running:busy,revoked,invalid:url.searchParams.has('expired')}),'text/html');
+     const profiles=busy||auth.status().signed?[]:auth.profiles();
+     return send(200,connectPage({status:auth.status(),profiles,formKey,running:busy,revoked,invalid:url.searchParams.has('expired')}),'text/html');
     }
     if(path==='/auth/callback'&&method==='GET'){
      if(busy||auth.status().signed)return redirect();
@@ -121,7 +123,9 @@ export function handler({auth,respond,loadAsset=name=>readFile(join(folder,name)
     formKey=fresh();
     try{
      if(action==='login'&&!signed){generation++;revoked=true;return redirect(auth.start(params.get('profile')||''))}
-     if(action==='logout'){
+     if(action==='diagnose'){
+      run(()=>auth.diagnose());
+     }else if(action==='logout'){
       generation++;
       run(async()=>{revoked=await auth.logout()});
      }else if(action==='welcome'&&signed){
@@ -185,9 +189,18 @@ function openBrowser(target='/'){
  child.unref();
 }
 export async function start(){
- const data=join(process.env.LOCALAPPDATA||join(homedir(),'.local','share'),'Forma','Companion');
+ const base=join(process.env.LOCALAPPDATA||join(homedir(),'.local','share'),'Forma');
+ let ready,mode='direct';
+ const auth=plan(join(base,'Companion'),{
+  alternate:join(base,'Desktop','Identity'),network:()=>mode,
+  async transport(...args){
+   ready??=configureNetwork();
+   mode=await ready;
+   return fetch(...args);
+  }
+ });
  const {respond}=await import('./brain.mjs');
- const server=createServer(handler({auth:plan(data),respond}));
+ const server=createServer(handler({auth,respond}));
  server.requestTimeout=120000;server.headersTimeout=15000;
  server.on('error',err=>{
   console.error(err.code==='EADDRINUSE'?'4719 端口已被占用。请查看是否已经启动 Forma 本机伴侣。':'无法启动本机服务，请检查权限与本机端口。');
