@@ -1,4 +1,4 @@
-import {isLocal,webBase,website,usage,source as companionDownload,connectTabs,localStatus,runLocal,transferData,partNames,describe} from './companion.js?v=fffde540b3e2f504';
+import {isLocal,webBase,website,usage,source as companionDownload,connectTabs,localStatus,runLocal,transferData,partNames,describe} from './companion.js?v=ab26d572b97f916a';
 import {parseHandoff,composeHandoff} from './handoff.js';
 import {targets,formatPrompt,targetHint,learnPreferences,automaticPreferences,learnFromDraft,corrections,reasons,revisionPlan,feedbackStats} from './profile.js';
 import {mountReverse} from './reverse.js';
@@ -464,40 +464,65 @@ function parcelData(){
 function parcelPreview(x){
  return '<details class="carryPreview"><summary>查看将传递的文字</summary><pre>'+esc(describe(x))+'</pre></details>'
 }
-function goLocal(){
+function goLocal(check=false){
  const parcel=parcelData();
+ const mobile=typeof navigator!=='undefined'&&/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
+ const login='<a class="pcConnect" href="http://127.0.0.1:4719/connect" rel="noopener noreferrer" target="_blank">打开本机 ChatGPT 登录页 '+I('other',16)+'</a>';
  apiPane('companion','本机 ChatGPT 登录','api-back',
-  '<div class="pcSteps"><div class="pcIntro">'+I('spark',22)+'<div><strong>用自己的套餐，直接生成</strong><p>登录后，在本机工作台生成和改写提示词。无需 API Key，也不用在两个页面间复制回复。</p></div></div>'+
-  '<p class="pcPrereq">请先在这台电脑启动 Forma 电脑伴侣。检测只确认伴侣是否运行，不读取账号或草稿。</p>'+
+  '<div class="pcSteps"><div class="pcIntro">'+I('spark',22)+'<div><strong>用自己的套餐，直接生成</strong><p>在本机工作台生成、改写和比较提示词。无需 API Key，也不用来回复制。</p></div></div>'+
+  (mobile?'<div class="pcInlineHelp">电脑伴侣需要在同一台电脑上使用。现在可以选 API Key 在手机上生成，或使用本地模板。</div><div class="pcActions">'+btn('api-how','查看手机接入指南','primary')+'</div>':
   '<div id="probeNotice" role="status" aria-live="polite"></div>'+
-  btn('probe-local','检测本机伴侣','pcConnect','id="probeLocal"')+
-  '<div id="loginReady" hidden><a class="pcConnect" href="http://127.0.0.1:4719/connect" rel="noopener noreferrer" target="_blank">打开本机 ChatGPT 登录页 '+I('other',16)+'</a></div>'+
-  '<details class="pcSetup"><summary>第一次使用，或登录页打不开？</summary>'+
-  '<ol><li><b>启动伴侣</b><p>有 Windows 免安装包时，完整解压后双击 Start-Forma.cmd。使用 <a href="'+companionDownload+'" rel="noopener noreferrer" target="_blank">GitHub 源码包</a> 需要 Node.js 22 或更新版本。解压后进入 companion 文件夹，Windows 双击 Start-Forma.cmd，macOS 或 Linux 在此目录运行 <code>node app/server.mjs</code>。</p></li>'+
-  '<li><b>登录并授权</b><p>保持启动窗口开启。点上方按钮，在本机页选「使用 ChatGPT 继续」，仅在 OpenAI 页面登录并确认授权。已登录网页版也需要这一步。</p></li>'+
-  '<li><b>开始创作</b><p>验证通过后进入本机工作台，确认顶部显示「ChatGPT 套餐」。若显示本地模板，点「接入 AI」再选「用 ChatGPT 套餐创作」。</p></li></ol>'+
-  '<p>手机可使用 API Key 或本地模板。旧版伴侣不支持自动检测。若已确认伴侣正在本机运行，可 <a target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:4719/connect">手动打开登录页</a>。</p></details>'+
-  '<p class="pcFine">登录凭据留在本机进程中，退出伴侣后需重新登录。验证和生成会使用你的套餐额度，相关创作内容会发送给 OpenAI。</p>'+
-  '<div class="pcCarry" id="carryReady" hidden><b>已经授权？</b><p>从这里打开工作台，可把五段提示词送回此页。请保持两个标签页开启。</p>'+
+  '<div id="loginReady" hidden>'+login+'</div>'+
+  '<div id="firstDesktop"><div class="pcStart"><b>首次使用</b><p>下载后双击 Forma.exe，自动打开本机登录页。在 OpenAI 页面确认授权即可开始。</p>'+
+  '<a id="getForma" class="pcConnect" href="https://github.com/playerC0419/forma/releases/download/companion-v1.2.0/Forma.exe" download="Forma.exe" target="_blank" rel="noopener noreferrer">下载 Forma.exe · Windows x64</a>'+
+  '<p class="pcFine">无需解压或安装 Node.js。此版本未签名，请从 <a href="https://github.com/playerC0419/forma/releases/tag/companion-v1.2.0" rel="noopener noreferrer" target="_blank">发布页</a> 核对来源及校验值。</p></div>'+
+  '<div class="pcWake"><a id="wakeCompanion" class="pcWakeBtn" href="forma-companion://start">一键启动伴侣</a>'+btn('probe-local','重新检测','textbutton','id="probeLocal"')+'</div>'+
+  '<p class="pcFine">已在伴侣中允许网页唤起？点击「一键启动伴侣」，按浏览器提示打开。未启用时仍可直接双击下载的文件。</p></div>'+
+  '<div class="pcCarry" id="carryReady" hidden><b>已经授权？</b><p>从这里打开本机工作台，完成后可把提示词送回此页。请保留两个标签页。</p>'+
   (parcel?parcelPreview(parcel)+'<p class="pcFine">仅传递已预览的文字及来源标记，不含图片、历史和密钥。</p>':'')+
   '<div class="pcActions">'+(parcel?btn('launch-with','带入草稿并打开','primary'):'')+btn('launch-pc',parcel?'打开空白工作台':'打开本机工作台','ghost')+'</div><p id="pcReport" role="status"></p></div>'+
-  btn('api-how','想在网页直接使用？查看 API 指南','textbutton pcHelp')+'</div>')
+  '<details class="pcSetup"><summary>启动没有反应，或使用其他系统？</summary>'+
+  '<p>打开下载文件夹，双击 Forma.exe。保持伴侣运行，回到这里重新检测。检测只读取伴侣是否运行，不读取账号和草稿。</p>'+
+  '<p>旧版请在解压目录双击 Start-Forma.cmd。若确认伴侣正在本机运行，浏览器仍无法检测，可 <a target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:4719/connect">手动打开登录页</a>。</p>'+
+  '<p>macOS 或 Linux 需 Node.js 22 或更新版本。解压 <a href="'+companionDownload+'" rel="noopener noreferrer" target="_blank">源码包</a>，在 companion 目录运行 <code>node app/server.mjs --connect</code>。</p></details>'+
+  '<p class="pcFine">登录凭据只留在本机进程中，退出后需重新登录。验证和生成会使用你的套餐额度，相关创作内容会发送给 OpenAI。</p>'+
+  btn('api-how','免下载？查看 API 接入指南','textbutton pcHelp'))+'</div>');
+ if(mobile)return;
+ const wake=$('#wakeCompanion'),download=$('#getForma');
+ wake.addEventListener('click',()=>probeLocal('wake'));
+ download.addEventListener('click',()=>{
+  const box=$('#probeNotice');
+  box.className='probeOk';box.textContent='下载完成后，双击下载列表中的 Forma.exe。请保持伴侣窗口开启。';
+ });
+ if(check===true)probeLocal('initial');
 }
-async function probeLocal(){
+let probeId=0;
+async function probeLocal(reason='manual'){
  const b=$('#probeLocal'),status=$('#probeNotice');
- if(isLocal||!b||!status||b.disabled||location.origin!==webBase)return;
- b.disabled=true;b.textContent='正在检测…';
+ if(isLocal||!b||!status||location.origin!==webBase)return;
+ const id=++probeId;
+ const current=()=>id===probeId&&b.isConnected&&modal.open&&modal.dataset.panel==='companion';
+ const waking=reason==='wake';
+ b.disabled=true;
+ status.className='pcFine';
+ status.textContent=waking?'正在唤起伴侣，请在浏览器提示中选择打开…':'正在检查本机伴侣…';
  let ready=false;
- try{
-  const r=await fetch('http://127.0.0.1:4719/forma-ready',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:timedSignal(3500)});
-  ready=r.status===200&&(await r.text())==='forma-desktop-ready-v1';
- }catch{}
- if(!b.isConnected||modal.dataset.panel!=='companion')return;
- b.disabled=false;b.hidden=ready;b.textContent='重新检测';
+ const until=Date.now()+(waking?15000:0);
+ do{
+   try{
+    const r=await fetch('http://127.0.0.1:4719/forma-ready',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:timedSignal(3200)});
+    ready=r.status===200&&(await r.text())==='forma-desktop-ready-v1';
+   }catch{}
+   if(!current())return;
+   if(ready||!waking||Date.now()>=until)break;
+   await new Promise(resolve=>setTimeout(resolve,1250));
+ }while(current());
+ if(!current())return;
+ b.disabled=false;
+ $('#firstDesktop').hidden=ready;
  $('#loginReady').hidden=!ready;$('#carryReady').hidden=!ready;
- status.className=ready?'probeOk':'probeError';
- status.textContent=ready?'已找到本机伴侣，可以前往登录。':'暂时连不上伴侣。请启动 Start-Forma.cmd 并保持窗口开启，然后重新检测。若浏览器限制访问本机，可按下方说明手动打开。';
- const help=$('.pcSetup',modal);if(help)help.open=!ready;
+ status.className=ready?'probeOk':reason==='initial'?'pcFine':'probeError';
+ status.textContent=ready?'本机伴侣已运行。请在本机页面完成登录和授权。':reason==='initial'?'还没检测到本机伴侣。':'暂时连不上伴侣。请双击下载的 Forma.exe 后重新检测，或查看下方帮助。';
 }
 function apiGuide(){
  const back=modal.dataset.panel==='providers'?'api-catalog':modal.dataset.panel==='companion'?'pc-back':'api-back';
@@ -833,7 +858,7 @@ function modePanel(){
  return connectionChoices(row)
 }
 function configMode(next){
- if(next==='companion'&&!isLocal)return goLocal();
+ if(next==='companion'&&!isLocal)return goLocal(true);
  if(next==='plan'&&isLocal)return confirmMode(next);
  if(next==='api'&&isLocal)return openPanel('connection');
  if(next==='offline')return confirmMode(next);
@@ -2314,7 +2339,7 @@ function connectionChoices(row){
  const resume=smart()?btn('quick-disconnect','断开并清除密钥','textbutton disconnectNow'):
    prev?btn('reconnect-quick',apiBadge(prev)+'重新连接 '+esc(prev.name),'resumeKey','data-v="'+esc(prev.id)+'"'):'';
  return '<p class="modeHint">可以随时切换，当前草稿会保留。</p><div class="modeList">'+
-  row('companion','spark','本机 ChatGPT 登录<em class="apiTotal">免 API Key</em>','用自己的套餐生成和改写，免复制粘贴。需在这台电脑启动 Forma 伴侣。',false)+
+  row('companion','spark','本机 ChatGPT 登录<em class="apiTotal">免 API Key</em>','用自己的套餐生成和改写。Windows 首次双击打开，之后可从网页启动。',false)+
   row('api','tune',smart()?esc(providerName())+' · 已连接':'API Key · 网页生成',smart()?esc(apiName())+'。点此切换平台或模型。':'按平台获取密钥，手机也能用。支持 OpenAI、Claude、Gemini、DeepSeek 等，费用另计。',smart())+
   resume+
   row('offline','library','用本地模板','无需账号，直接选图、生成和编辑。',!smart()&&mode!=='handoff')+
@@ -2451,7 +2476,7 @@ window.addEventListener('hashchange',()=>{
  }else trySample()
 });
 updateStatus();
-window.addEventListener('focus',updateStatus);
+window.addEventListener('focus',()=>{updateStatus();if(!isLocal&&modal.open&&modal.dataset.panel==='companion'&&$('#probeLocal')&&!$('#probeLocal').disabled)probeLocal('initial')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateStatus()});
 
 window.formaReady=true;
