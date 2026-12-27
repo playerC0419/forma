@@ -1,10 +1,12 @@
-Forma 电脑伴侣 · 1.1
+Forma 电脑伴侣 · 1.2
 
 用自己的 ChatGPT 套餐整理想法、生成提示词和分析参考内容。适用于支持此授权方式的账户。请在自己控制、信任的电脑上运行，勿把本机服务对外开放。
 
 启动
 
-• Windows x64 免安装包内含 Node.js 和许可文件。完整解压后双击 Start-Forma.cmd，使用期间保持窗口开启。
+• Windows x64 首次使用可直接下载 https://github.com/playerC0419/forma/releases/download/companion-v1.2.0/Forma.exe ，双击打开即可。伴侣会将所需文件保存至当前用户的本地应用目录，并在启动后打开登录页。此版本尚未签名，请从 GitHub 官方发布页核对 SHA256.txt。
+• 如果希望以后从网站启动，点击伴侣窗口的「允许网页唤起」并确认，之后可在网站点击「一键启动伴侣」。可在伴侣窗口取消此关联。只为当前 Windows 用户设置，不会自动授权 ChatGPT。
+• 使用源码包时也可运行 Windows-Setup.cmd，按提示选择启用网页唤起或取消关联。
 • 源码包需要已安装的 Node.js 22 或更新版本，无需 npm install。解压 GitHub 仓库后先进入 companion 文件夹。独立源码包直接进入解压目录。Windows 可以双击 Start-Forma.cmd，也可在终端运行 node app/server.mjs --open。
 • 浏览器没有自动打开时，在同一台电脑访问 http://127.0.0.1:4719/ 。如端口被占用，请先确认该端口上的程序确实是你启动的 Forma。
 • 关闭启动窗口或在终端按 Ctrl+C 可停止伴侣。再次启动需重新登录。

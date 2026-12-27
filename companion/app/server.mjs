@@ -176,10 +176,10 @@ export function handler({auth,respond,loadAsset=name=>readFile(join(folder,name)
  };
 }
 
-function openBrowser(){
+function openBrowser(target='/'){
  const args=process.platform==='win32'
-  ?[join(process.env.SystemRoot||'C:\\Windows','System32','rundll32.exe'),['url.dll,FileProtocolHandler',origin+'/']]
-  :[process.platform==='darwin'?'open':'xdg-open',[origin+'/']];
+  ?[join(process.env.SystemRoot||'C:\\Windows','System32','rundll32.exe'),['url.dll,FileProtocolHandler',origin+target]]
+  :[process.platform==='darwin'?'open':'xdg-open',[origin+target]];
  const child=spawn(...args,{windowsHide:true,detached:true,stdio:'ignore'});
  child.once('error',()=>console.warn('请在浏览器中手动打开 '+origin+'/'));
  child.unref();
@@ -196,8 +196,10 @@ export async function start(){
  server.listen(port,host,()=>{
   console.log('Forma · 本机工作台 '+origin+'/');
   console.log('请保持窗口打开。关闭后会清除当前登录。');
-  if(process.argv.includes('--open'))openBrowser();
+  if(process.argv.includes('--connect'))openBrowser('/connect');
+  else if(process.argv.includes('--open'))openBrowser();
  });
+ return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  start().catch(()=>{console.error('启动失败，请确认文件已完整解压并使用 Node.js 22 或更高版本。');process.exitCode=1});

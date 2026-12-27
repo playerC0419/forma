@@ -1,0 +1,65 @@
+name: Build Forma for Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/forma-windows.yml']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    if: github.repository == 'playerC0419/forma' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Assemble the companion using a signed preinstalled Node.js runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pkg = Join-Path $env:RUNNER_TEMP 'Forma-Desktop'
+          New-Item -ItemType Directory -Path "$pkg/runtime" -Force | Out-Null
+          $bins = @(Get-ChildItem "$env:RUNNER_TOOL_CACHE/node/*/x64/node.exe" | Sort-Object FullName -Descending)
+          $bins += Get-Item -LiteralPath (Get-Command node.exe).Source
+          $node = $null
+          foreach ($bin in $bins) {
+            $license = Join-Path $bin.DirectoryName 'LICENSE'
+            if (-not (Test-Path -LiteralPath $license)) {continue}
+            $signature = Get-AuthenticodeSignature -FilePath $bin.FullName
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'OpenJS Foundation') {continue}
+            if ($bin.VersionInfo.FileMajorPart -notin @(22,24)) {continue}
+            $node = $bin.FullName
+            break
+          }
+          if (!$node) {throw 'No trusted Node.js found with license'}
+          & $node --version
+          Copy-Item -LiteralPath $node,$license -Destination "$pkg/runtime/"
+          foreach ($file in 'Start-Forma.cmd','Windows-Setup.cmd','README.txt','app') {
+            Copy-Item -LiteralPath "companion/$file" -Destination $pkg -Recurse
+          }
+          foreach ($script in Get-ChildItem -Path "$pkg/app/*.mjs","$pkg/app/public/*.js") {
+            & $node --check $script.FullName
+            if ($LASTEXITCODE -ne 0) {throw "Invalid source $($script.Name)"}
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'Forma-Companion-Windows-x64-1.2.zip'
+          $archive=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)
+          try {
+            foreach ($entry in Get-ChildItem -File -Recurse -LiteralPath $pkg) {
+              $rel = [IO.Path]::GetRelativePath($pkg,$entry.FullName).Replace('\','/')
+              [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$entry.FullName,$rel)
+            }
+          } finally { $archive.Dispose() }
+          & './companion/build-windows.ps1' -PackagePath $zip -OutputPath "$env:RUNNER_TEMP/Forma.exe"
+          $out = Get-Item -LiteralPath "$env:RUNNER_TEMP/Forma.exe"
+          if ($out.Length -lt 10000000) {throw 'Missing embedded companion data'}
+          "$((Get-FileHash -LiteralPath $out.FullName -Algorithm SHA256).Hash)  Forma.exe" | Set-Content -LiteralPath "$env:RUNNER_TEMP/SHA256.txt" -Encoding ascii
+      - name: Publish the Windows companion
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create companion-v1.2.0 "$env:RUNNER_TEMP/Forma.exe" "$env:RUNNER_TEMP/SHA256.txt" --target "$env:GITHUB_SHA" --title "Forma 电脑伴侣 1.2 · Windows x64" --notes "下载 Forma.exe，双击打开本机登录页。首次运行会将随附文件解压到当前用户的本地应用目录，可自愿启用网页唤起。此版本未经代码签名，请核对来源和 SHA256.txt。验证及生成会使用个人 ChatGPT 套餐额度。"
+          if ($LASTEXITCODE -ne 0) {throw 'Release not created'}
