@@ -1,0 +1,72 @@
+name: Forma mirror integration check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-forma.yml'
+permissions: {}
+jobs:
+  public-endpoints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public Pages assets and the AI routes without API keys
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const origin = 'https://playerc0419.github.io';
+          const backend = 'https://forma-mirror.wjciajackson.chatgpt.site';
+          const request = (url, init = {}) => fetch(url, {redirect:'error',credentials:'omit',signal:AbortSignal.timeout(16000), ...init});
+          const checks = [];
+          async function test(label, perform) {
+            try {await perform(); console.log('PASS', label);}
+            catch (e) {console.error('FAIL', label, e.message.slice(0,130)); checks.push(label);}
+          }
+          function checkOrigin(response) {
+            assert.equal(response.headers.get('access-control-allow-origin'),origin);
+            assert.notEqual(response.headers.get('access-control-allow-credentials'),'true');
+          }
+          await test('GitHub Pages',async()=>{
+            const home = await request(origin+'/forma/');
+            assert.equal(home.status,200);
+            const html = await home.text();
+            assert(html.includes(backend) && html.includes('app.js'));
+            const js = await request(origin+'/forma/app.js');
+            assert.equal(js.status,200);
+            const code = await js.text();
+            assert(code.includes(backend+'/api/status') && code.includes(backend+'/api/provider/check'));
+          });
+          await test('Provider list',async()=>{
+            const res=await request(backend+'/api/status',{method:'POST',headers:{origin}});
+            console.log('Provider list status',res.status);
+            checkOrigin(res);
+            assert.equal(res.status,200);
+            const body=await res.json();
+            console.log('Number of entries',body.providers.length);
+            assert(body.apiInput && body.providers.length>=42);
+          });
+          const fields = ['content-type','x-forma-key','x-forma-model','x-forma-provider','x-forma-workspace'];
+          for (const route of ['check','studio','refine','explore','match']) {
+            await test('Preflight '+route,async()=>{
+              const res=await request(backend+'/api/provider/'+route,{method:'OPTIONS',headers:{
+                origin,'access-control-request-method':'POST','access-control-request-headers':fields.join(', ')
+              }});
+              console.log('Preflight',route,res.status);
+              checkOrigin(res);
+              assert(res.ok);
+              assert(res.headers.get('access-control-allow-methods').includes('POST'));
+              const allowed=res.headers.get('access-control-allow-headers').toLowerCase().split(/,\s*/);
+              assert(fields.every(x=>allowed.includes(x)));
+            });
+          }
+          await test('Missing key rejected without calling a model',async()=>{
+            const res=await request(backend+'/api/provider/check',{method:'POST',headers:{origin,'content-type':'application/json'},body:'{}'});
+            console.log('Missing key status',res.status);
+            checkOrigin(res);
+            assert.equal(res.status,400);
+            assert((await res.json()).error.includes('API Key'));
+          });
+          if(checks.length) process.exitCode=1;
+          JS
