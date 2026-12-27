@@ -1,4 +1,4 @@
-import {isLocal,webBase,website,usage,source as companionDownload,connectTabs,localStatus,runLocal,transferData,partNames,describe} from './companion.js?v=ab26d572b97f916a';
+import {isLocal,webBase,website,usage,source as companionDownload,connectTabs,localStatus,runLocal,transferData,partNames,describe} from './companion.js?v=0783608da767c487';
 import {parseHandoff,composeHandoff} from './handoff.js';
 import {targets,formatPrompt,targetHint,learnPreferences,automaticPreferences,learnFromDraft,corrections,reasons,revisionPlan,feedbackStats} from './profile.js';
 import {mountReverse} from './reverse.js';
@@ -472,16 +472,18 @@ function goLocal(check=false){
   '<div class="pcSteps"><div class="pcIntro">'+I('spark',22)+'<div><strong>用自己的套餐，直接生成</strong><p>在本机工作台生成、改写和比较提示词。无需 API Key，也不用来回复制。</p></div></div>'+
   (mobile?'<div class="pcInlineHelp">电脑伴侣需要在同一台电脑上使用。现在可以选 API Key 在手机上生成，或使用本地模板。</div><div class="pcActions">'+btn('api-how','查看手机接入指南','primary')+'</div>':
   '<div id="probeNotice" role="status" aria-live="polite"></div>'+
-  '<div id="loginReady" hidden>'+login+'</div>'+
+  '<div id="loginReady" hidden>'+login+
+  '<p class="pcFine">点登录就报错？请看本机登录页右上角。若没显示 1.2.1，先退出旧伴侣，再 <a href="https://github.com/playerC0419/forma/releases/download/companion-v1.2.1/Forma.exe" target="_blank" rel="noopener noreferrer">下载并打开新版</a>。文件未签名，可在 <a href="https://github.com/playerC0419/forma/releases/tag/companion-v1.2.1" target="_blank" rel="noopener noreferrer">发布页</a> 核对校验值。</p></div>'+
   '<div id="firstDesktop"><div class="pcStart"><b>首次使用</b><p>下载后双击 Forma.exe，自动打开本机登录页。在 OpenAI 页面确认授权即可开始。</p>'+
-  '<a id="getForma" class="pcConnect" href="https://github.com/playerC0419/forma/releases/download/companion-v1.2.0/Forma.exe" download="Forma.exe" target="_blank" rel="noopener noreferrer">下载 Forma.exe · Windows x64</a>'+
-  '<p class="pcFine">无需解压或安装 Node.js。此版本未签名，请从 <a href="https://github.com/playerC0419/forma/releases/tag/companion-v1.2.0" rel="noopener noreferrer" target="_blank">发布页</a> 核对来源及校验值。</p></div>'+
+  '<a id="getForma" class="pcConnect" href="https://github.com/playerC0419/forma/releases/download/companion-v1.2.1/Forma.exe" download="Forma.exe" target="_blank" rel="noopener noreferrer">下载 Forma.exe 1.2.1 · Windows x64</a>'+
+  '<p class="pcFine">无需解压或安装 Node.js。此版本未签名，请从 <a href="https://github.com/playerC0419/forma/releases/tag/companion-v1.2.1" rel="noopener noreferrer" target="_blank">发布页</a> 核对来源及校验值。</p></div>'+
   '<div class="pcWake"><a id="wakeCompanion" class="pcWakeBtn" href="forma-companion://start">一键启动伴侣</a>'+btn('probe-local','重新检测','textbutton','id="probeLocal"')+'</div>'+
   '<p class="pcFine">已在伴侣中允许网页唤起？点击「一键启动伴侣」，按浏览器提示打开。未启用时仍可直接双击下载的文件。</p></div>'+
   '<div class="pcCarry" id="carryReady" hidden><b>已经授权？</b><p>从这里打开本机工作台，完成后可把提示词送回此页。请保留两个标签页。</p>'+
   (parcel?parcelPreview(parcel)+'<p class="pcFine">仅传递已预览的文字及来源标记，不含图片、历史和密钥。</p>':'')+
   '<div class="pcActions">'+(parcel?btn('launch-with','带入草稿并打开','primary'):'')+btn('launch-pc',parcel?'打开空白工作台':'打开本机工作台','ghost')+'</div><p id="pcReport" role="status"></p></div>'+
-  '<details class="pcSetup"><summary>启动没有反应，或使用其他系统？</summary>'+
+  '<details class="pcSetup"><summary>登录报错、无法启动或使用其他系统？</summary>'+
+  '<p>新版会显示登录卡在哪一步。反馈时只需提供 AUTH 开头的错误码，请勿发送验证码或回调网址。若使用旧版网页唤起，可先在原伴侣窗口取消唤起，再退出并在新版启用。</p>'+
   '<p>打开下载文件夹，双击 Forma.exe。保持伴侣运行，回到这里重新检测。检测只读取伴侣是否运行，不读取账号和草稿。</p>'+
   '<p>旧版请在解压目录双击 Start-Forma.cmd。若确认伴侣正在本机运行，浏览器仍无法检测，可 <a target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:4719/connect">手动打开登录页</a>。</p>'+
   '<p>macOS 或 Linux 需 Node.js 22 或更新版本。解压 <a href="'+companionDownload+'" rel="noopener noreferrer" target="_blank">源码包</a>，在 companion 目录运行 <code>node app/server.mjs --connect</code>。</p></details>'+

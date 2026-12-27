@@ -9,7 +9,7 @@ permissions: {}
 jobs:
   public-endpoints:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Verify public Pages assets and the AI routes without API keys
         shell: bash
@@ -41,10 +41,17 @@ jobs:
           await test('Desktop login, cached-client upgrade and public companion link',async()=>{
             const mirror = origin + '/forma/';
             const tag = '?v=' + process.env.GITHUB_SHA.slice(0,10);
-            const page = await request(mirror+'login.html'+tag);
-            assert.equal(page.status,200);
-            const html = await page.text();
-            const entry = html.match(/src="\.\/app\.js\?v=([0-9a-f]{16})"/)?.[1];
+            let html='',entry='';
+            for(let n=0;n<20;n++){
+              const page=await request(mirror+'login.html'+tag+'&attempt='+n);
+              if(page.status===200){
+                html=await page.text();
+                entry=html.match(/src="\.\/app\.js\?v=([0-9a-f]{16})"/)?.[1];
+                if(entry==='0783608da767c487') break;
+              }
+              await new Promise(done=>setTimeout(done,5000));
+            }
+            assert.equal(entry,'0783608da767c487','Expected new desktop login page on GitHub Pages');
             assert(entry, 'Expected a versioned entry to bypass the previous offline worker');
             for(const file of ['boot.js','companion.css']) assert(html.includes(file+'?v='+entry));
             const js = await request(mirror+'app.js?v='+entry);
@@ -55,6 +62,8 @@ jobs:
             for(const value of ['本机 ChatGPT 登录','如何获取和使用 API Key','forma-companion://start','http://127.0.0.1:4719/forma-ready'])assert(body.includes(value),value);
             const download = body.match(/href="(https:\/\/github\.com\/playerC0419\/forma\/releases\/download\/[^"]+\/Forma\.exe)"/)?.[1];
             assert(download,'Missing desktop download');
+            assert.equal(download,'https://github.com/playerC0419/forma/releases/download/companion-v1.2.1/Forma.exe');
+            assert(body.includes('AUTH')&&body.includes('点登录就报错'));
             const file = await fetch(download,{method:'HEAD',credentials:'omit',signal:AbortSignal.timeout(16000)});
             assert.equal(file.status,200);
             assert(Number(file.headers.get('content-length'))>10000000);

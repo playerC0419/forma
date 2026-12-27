@@ -17,7 +17,9 @@
 
 [在镜像中打开电脑伴侣说明](https://playerc0419.github.io/forma/login.html) · [安装与隐私说明](companion/README.txt) · [源码下载](https://github.com/playerC0419/forma/archive/refs/heads/main.zip)
 
-1. 首次在 Windows x64 使用时，下载 [Forma.exe](https://github.com/playerC0419/forma/releases/download/companion-v1.2.0/Forma.exe) 并双击。无需解压或另装 Node.js。此版本未签名，请从[发布页](https://github.com/playerC0419/forma/releases/tag/companion-v1.2.0)核对来源和 SHA256.txt。
+升级时请先停止旧伴侣，再打开新版。登录页右上角应显示「本机伴侣 1.2.1」。反馈故障时只需提供 AUTH 错误码，请勿发送回调地址、验证码或登记文件。
+
+1. 首次在 Windows x64 使用时，下载 [Forma.exe](https://github.com/playerC0419/forma/releases/download/companion-v1.2.1/Forma.exe) 并双击。无需解压或另装 Node.js。此版本未签名，请从[发布页](https://github.com/playerC0419/forma/releases/tag/companion-v1.2.1)核对来源和 SHA256.txt。
 2. 在自动打开的本机登录页点「使用 ChatGPT 继续」，在 OpenAI 页面确认授权。验证和生成会使用个人套餐额度。关闭伴侣后需要重新登录。
 3. 可以在伴侣窗口选择「允许网页唤起」。以后在镜像的「接入 AI」里选择「本机 ChatGPT 登录」，点「一键启动伴侣」。这项设置可以取消，只影响当前 Windows 用户。
 4. 保留镜像标签页，选择「带入草稿并打开」即可在本机工作台继续创作，再选择是否送回提示词。网页版和本机端分别保存历史和偏好。网页版不能直接使用套餐，也不会读取登录凭据。
