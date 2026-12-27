@@ -38,6 +38,28 @@ jobs:
             const code = await js.text();
             assert(code.includes(backend+'/api/status') && code.includes(backend+'/api/provider/check'));
           });
+          await test('Desktop login, cached-client upgrade and public companion link',async()=>{
+            const mirror = origin + '/forma/';
+            const tag = '?v=' + process.env.GITHUB_SHA.slice(0,10);
+            const page = await request(mirror+'login.html'+tag);
+            assert.equal(page.status,200);
+            const html = await page.text();
+            const entry = html.match(/src="\.\/app\.js\?v=([0-9a-f]{16})"/)?.[1];
+            assert(entry, 'Expected a versioned entry to bypass the previous offline worker');
+            for(const file of ['boot.js','companion.css']) assert(html.includes(file+'?v='+entry));
+            const js = await request(mirror+'app.js?v='+entry);
+            assert.equal(js.status,200);
+            const body=await js.text();
+            assert(body.includes('companion.js?v='+entry));
+            assert(body.includes("row('companion'") && !body.includes("row('handoff'"));
+            for(const value of ['本机 ChatGPT 登录','如何获取和使用 API Key','forma-companion://start','http://127.0.0.1:4719/forma-ready'])assert(body.includes(value),value);
+            const download = body.match(/href="(https:\/\/github\.com\/playerC0419\/forma\/releases\/download\/[^"]+\/Forma\.exe)"/)?.[1];
+            assert(download,'Missing desktop download');
+            const file = await fetch(download,{method:'HEAD',credentials:'omit',signal:AbortSignal.timeout(16000)});
+            assert.equal(file.status,200);
+            assert(Number(file.headers.get('content-length'))>10000000);
+            console.log('Live login page version',entry,'Windows bytes',file.headers.get('content-length'));
+          });
           await test('Provider list',async()=>{
             const res=await request(backend+'/api/status',{method:'POST',headers:{origin}});
             console.log('Provider list status',res.status);
