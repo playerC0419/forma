@@ -1,4 +1,4 @@
-import {isLocal,webBase,website,usage,source as companionDownload,connectTabs,localStatus,runLocal,transferData,partNames,describe} from './companion.js';
+import {isLocal,webBase,website,usage,source as companionDownload,connectTabs,localStatus,runLocal,transferData,partNames,describe} from './companion.js?v=fffde540b3e2f504';
 import {parseHandoff,composeHandoff} from './handoff.js';
 import {targets,formatPrompt,targetHint,learnPreferences,automaticPreferences,learnFromDraft,corrections,reasons,revisionPlan,feedbackStats} from './profile.js';
 import {mountReverse} from './reverse.js';
@@ -440,8 +440,9 @@ function feedbackSummary(){
 let lastSurprise='',choices=[],picks=[],round=0,sourceLabel='',visits=[],fromPage='home',fromFlow='inspire',loading=false,issue='',notes='';
 // A user-entered API key only lives in this document. Never put it in preferences or drafts.
 let skipHomeTour=false;
-let mode=storage('mode','')==='handoff'?'handoff':storage('mode','')==='offline'?'offline':'',statusRequest=0,entering=false;
-let linked=false,inbox=null,planRequested=false;
+let mode=storage('mode','')==='offline'?'offline':'',statusRequest=0,entering=false;
+let linked=false,inbox=null,planRequested=isLocal&&location.hash==='#use-plan'&&document.referrer===location.origin+'/connect';
+if(isLocal&&location.hash==='#use-plan')history.replaceState(null,'',location.pathname);
 const handoff=connectTabs({
  incoming:draft=>{inbox=draft;showParcel()},
  connected:ok=>{linked=ok;if(!isLocal&&ok&&modal.open&&modal.dataset.panel==='companion'){modal.close();toast('本机工作台已打开，保持此页开启即可接收结果。')}showParcel()},
@@ -465,13 +466,53 @@ function parcelPreview(x){
 }
 function goLocal(){
  const parcel=parcelData();
- apiPane('companion','在电脑上使用套餐','api-back',
-  '<div class="pcSteps"><div class="pcIntro">'+I('spark',22)+'<div><strong>用自己的 ChatGPT 套餐</strong><p>免 API Key，登录和生成都在本机工作台完成。网页版无需安装的套餐授权仍需官方批准。</p></div></div>'+
-  '<ol><li><b>启动 Forma 电脑伴侣</b><p>Windows 免安装包解压后双击 Start-Forma.cmd。使用源码包需先有 Node.js 22 及以上版本，解压后进入 companion 文件夹，运行启动脚本。</p><a href="'+companionDownload+'" rel="noopener noreferrer" target="_blank">下载源码包</a>　<a target="_blank" rel="noopener noreferrer" href="https://github.com/playerC0419/forma/tree/main/companion">使用说明</a></li>'+
-  '<li><b>在同一台电脑上打开工作台</b><p>保持伴侣运行。在新标签页登录 ChatGPT 并允许使用套餐。完成创作后，可把五段提示词送回这里。</p></li></ol>'+
-  (parcel?parcelPreview(parcel)+'<p>仅在你点击带入时发送上面列出的文字。图片、其他作品、密钥和登录凭据不会传递。</p>':'<p>此功能适用于电脑浏览器。手机仍可使用 ChatGPT 协作或自行连接 API。</p>')+
-  '<div class="pcActions">'+(parcel?btn('launch-with','带入内容并打开','primary'):'')+btn('launch-pc',parcel?'打开空白工作台':'已启动，打开本机工作台',parcel?'ghost':'primary')+'</div><p id="pcReport" role="status"></p></div>')
+ apiPane('companion','本机 ChatGPT 登录','api-back',
+  '<div class="pcSteps"><div class="pcIntro">'+I('spark',22)+'<div><strong>用自己的套餐，直接生成</strong><p>登录后，在本机工作台生成和改写提示词。无需 API Key，也不用在两个页面间复制回复。</p></div></div>'+
+  '<p class="pcPrereq">请先在这台电脑启动 Forma 电脑伴侣。检测只确认伴侣是否运行，不读取账号或草稿。</p>'+
+  '<div id="probeNotice" role="status" aria-live="polite"></div>'+
+  btn('probe-local','检测本机伴侣','pcConnect','id="probeLocal"')+
+  '<div id="loginReady" hidden><a class="pcConnect" href="http://127.0.0.1:4719/connect" rel="noopener noreferrer" target="_blank">打开本机 ChatGPT 登录页 '+I('other',16)+'</a></div>'+
+  '<details class="pcSetup"><summary>第一次使用，或登录页打不开？</summary>'+
+  '<ol><li><b>启动伴侣</b><p>有 Windows 免安装包时，完整解压后双击 Start-Forma.cmd。使用 <a href="'+companionDownload+'" rel="noopener noreferrer" target="_blank">GitHub 源码包</a> 需要 Node.js 22 或更新版本。解压后进入 companion 文件夹，Windows 双击 Start-Forma.cmd，macOS 或 Linux 在此目录运行 <code>node app/server.mjs</code>。</p></li>'+
+  '<li><b>登录并授权</b><p>保持启动窗口开启。点上方按钮，在本机页选「使用 ChatGPT 继续」，仅在 OpenAI 页面登录并确认授权。已登录网页版也需要这一步。</p></li>'+
+  '<li><b>开始创作</b><p>验证通过后进入本机工作台，确认顶部显示「ChatGPT 套餐」。若显示本地模板，点「接入 AI」再选「用 ChatGPT 套餐创作」。</p></li></ol>'+
+  '<p>手机可使用 API Key 或本地模板。旧版伴侣不支持自动检测。若已确认伴侣正在本机运行，可 <a target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:4719/connect">手动打开登录页</a>。</p></details>'+
+  '<p class="pcFine">登录凭据留在本机进程中，退出伴侣后需重新登录。验证和生成会使用你的套餐额度，相关创作内容会发送给 OpenAI。</p>'+
+  '<div class="pcCarry" id="carryReady" hidden><b>已经授权？</b><p>从这里打开工作台，可把五段提示词送回此页。请保持两个标签页开启。</p>'+
+  (parcel?parcelPreview(parcel)+'<p class="pcFine">仅传递已预览的文字及来源标记，不含图片、历史和密钥。</p>':'')+
+  '<div class="pcActions">'+(parcel?btn('launch-with','带入草稿并打开','primary'):'')+btn('launch-pc',parcel?'打开空白工作台':'打开本机工作台','ghost')+'</div><p id="pcReport" role="status"></p></div>'+
+  btn('api-how','想在网页直接使用？查看 API 指南','textbutton pcHelp')+'</div>')
 }
+async function probeLocal(){
+ const b=$('#probeLocal'),status=$('#probeNotice');
+ if(isLocal||!b||!status||b.disabled||location.origin!==webBase)return;
+ b.disabled=true;b.textContent='正在检测…';
+ let ready=false;
+ try{
+  const r=await fetch('http://127.0.0.1:4719/forma-ready',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:timedSignal(3500)});
+  ready=r.status===200&&(await r.text())==='forma-desktop-ready-v1';
+ }catch{}
+ if(!b.isConnected||modal.dataset.panel!=='companion')return;
+ b.disabled=false;b.hidden=ready;b.textContent='重新检测';
+ $('#loginReady').hidden=!ready;$('#carryReady').hidden=!ready;
+ status.className=ready?'probeOk':'probeError';
+ status.textContent=ready?'已找到本机伴侣，可以前往登录。':'暂时连不上伴侣。请启动 Start-Forma.cmd 并保持窗口开启，然后重新检测。若浏览器限制访问本机，可按下方说明手动打开。';
+ const help=$('.pcSetup',modal);if(help)help.open=!ready;
+}
+function apiGuide(){
+ const back=modal.dataset.panel==='providers'?'api-catalog':modal.dataset.panel==='companion'?'pc-back':'api-back';
+ const docLinks=[['OpenAI','https://developers.openai.com/api/docs/quickstart'],['Claude','https://platform.claude.com/docs/en/get-started'],['Gemini','https://ai.google.dev/gemini-api/docs/api-key'],['DeepSeek','https://api-docs.deepseek.com/zh-cn/'],['MiniMax','https://platform.minimaxi.com/docs/guides/quickstart']];
+ apiPane('api-guide','如何获取和使用 API Key',back,
+ '<div class="pcSteps"><div class="pcIntro">'+I('tune',22)+'<div><strong>在网页上直接生成</strong><p>手机或电脑都能用，无需运行伴侣。API Key 是开发者密钥，各平台独立计费，ChatGPT 订阅不抵扣 API 费用。</p></div></div>'+
+ '<ol><li><b>选服务商，看官方文档</b><p>选择你有账号的平台和地区。阅读「快速开始」，确认可用模型、价格和额度。</p>'+
+ '<div class="pcDocs">'+docLinks.map(([name,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+name+'</a>').join('')+'</div></li>'+
+ '<li><b>在服务商后台创建密钥</b><p>在 Forma 选好服务商，点「获取密钥」进入对应平台。在 API Keys 或密钥管理页创建并复制密钥，只粘贴到 Forma 的 API Key 输入框。</p></li>'+
+ '<li><b>核对模型，验证并启用</b><p>在「接口文档」中查找模型 ID，核对默认值再验证。验证会发送一条简短测试，可能收费。如提示无权限，请核对账号区域、模型权限和余额。</p></li></ol>'+
+ '<p class="pcFine">密钥和请求经 Forma 镜像服务端转发。刷新、断开或切换后需重新填写。请勿把密钥写进提示词或截图。</p>'+
+ '<div class="pcActions">'+btn('api-catalog','选择服务商','primary')+'</div></div>')
+}
+
+
 function launchPc(include){
  const report=s=>{const node=$('#pcReport');if(node)node.textContent=s};
  const ok=handoff.launch(include?parcelData():null,()=>report('没有收到本机回应。请检查伴侣是否启动、浏览器是否允许弹窗，再重试。'));
@@ -514,13 +555,14 @@ function localChoices(row){
  '<div class="pcActions">'+btn('local-check','重新检测','ghost')+'<a href="'+usage+'" rel="noopener noreferrer" target="_blank">管理用量</a></div>'+
  '<div class="modeList">'+(engine.available?row('plan','spark','用 ChatGPT 套餐创作','本次使用 '+esc(engine.model)+'，按你的套餐限额计量。',active):'')+
  row('offline','library','用本地模板','本地创作不调用模型。',mode==='offline')+
- row('handoff','spark','手动与 ChatGPT 协作','用复制和导入的方式处理已有结果。',mode==='handoff')+
  '</div><p>使用其他服务商请回到 <a href="'+website+'" target="_blank" rel="noopener noreferrer">Forma 镜像</a>。两个站点分别保存历史和偏好。</p></div>'
 }
 function usageBar(){
  const bar=$('#pcPlan');if(!bar)return;
  const ok=mode==='plan'&&smart();
- bar.hidden=!ok;
+ const available=isLocal&&engine.available&&!ok;
+ bar.hidden=!(ok||available);
+ if(available)bar.innerHTML='<span>已登录 ChatGPT · 当前使用本地模板</span>'+btn('mode','切换到套餐','textbutton','data-v="plan"');
  if(ok)bar.innerHTML='<span>使用 ChatGPT 套餐 · '+esc(engine.model)+'</span><a href="'+usage+'" target="_blank" rel="noopener noreferrer">管理用量</a>';
 }
 function localModel(path,init,ticket){
@@ -562,7 +604,7 @@ function limitsPanel(){
  }).join('');
  return '<p class="limitsIntro">无 AI 时，六种模式都能打开。带灰色锁的操作需要连接模型。</p>'+
   '<table class="limitsTable" aria-label="六种模式的功能对照"><thead><tr><th scope="col">工作模式</th><th scope="col">无 AI 可用</th><th scope="col">连接 AI 后</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-  '<p class="limitsNote">联网查找模板需要网络。AI 看图需要支持图片的模型。选择目标格式只会改变提示词的写法。电脑伴侣可使用自己的 ChatGPT 套餐。纯网页端可自备 API Key，或使用手动协作。</p>'+
+  '<p class="limitsNote">联网查找模板需要网络。AI 看图需要支持图片的模型。选择目标格式只会改变提示词的写法。电脑伴侣可使用自己的 ChatGPT 套餐。网页端可自备 API Key。</p>'+
   '<div class="modelButtons">'+btn('close',smart()?'知道了':'继续本地创作','ghost')+btn('connection',I('tune',16)+(smart()?'管理连接':'接入 AI'),'primary')+'</div>'
 }
 function renderUsage(){
@@ -602,14 +644,14 @@ function saveMode(next){
  showConnection();if(editRow<0&&$('#reviewSpace'))drawReview()
 }
 function confirmMode(next){
- if(!['offline','api','handoff','plan'].includes(next)||next==='plan'&&(!isLocal||!engine.available))return;
+ if(!['offline','api','plan'].includes(next)||next==='plan'&&(!isLocal||!engine.available))return;
  if(isLocal)planRequested=next==='plan';
  if(page==='home')skipHomeTour=true;
  if(next==='api'&&!apiReady())return;
  const leaveMatch=page==='matching'&&next!==mode;
  saveMode(next);modal.close();
  if(page==='studio')results();
- if(next==='handoff')toast('生成后可复制任务，去 ChatGPT 继续');
+
  if(leaveMatch)showBrief()
 }
 async function updateStatus(){
@@ -693,14 +735,14 @@ function showApiCatalog(reset=false){
  if(reset){providerQuery='';providerGroup='全部'}
  const providers=apiDirectory();
  if(!providers.length){
-  apiPane('providers','选择 API 服务商','api-back','<p class="apiInfo">镜像服务暂时不可用。可在<a target="_blank" rel="noopener noreferrer" href="https://forma-pocket.wjciajackson.chatgpt.site/#api">原站连接 AI</a>，或在这里重试。</p>'+btn('api-refresh','重新加载','ghost'));
+  apiPane('providers','选择 API 服务商','api-back',btn('api-how','查看 API 指南和官方文档','textbutton pcHelp')+'<p class="apiInfo">镜像服务暂时不可用。可在<a target="_blank" rel="noopener noreferrer" href="https://forma-pocket.wjciajackson.chatgpt.site/#api">原站连接 AI</a>，或在这里重试。</p>'+btn('api-refresh','重新加载','ghost'));
   return
  }
  const account=sessionApi?'<div class="apiActive"><span>'+I('check',16)+'已验证 · '+esc(providerName())+' · '+esc(sessionApi.model)+'</span>'+btn('forget-key','清除密钥','textbutton')+'</div>':
   '';
  const groups=['全部','国内平台','国际平台','模型聚合','可传图'];
  apiPane('providers','选择 API 服务商','api-back',
-  '<div class="apiIntro">选一个已有账号的平台。下一步可以获取密钥，常用模型已预填。</div>'+account+
+  '<div class="apiIntro">选择平台和地区。'+btn('api-how','获取密钥与官方文档','textbutton pcHelp')+'</div>'+account+
   '<label class="finder apiFinder">'+I('search',17)+'<input id="providerSearch" type="search" maxlength="90" aria-label="搜索服务商或模型" placeholder="搜索服务商或模型，如 Claude、通义、Kimi" autocomplete="off" value="'+esc(providerQuery)+'"></label>'+
   '<div class="apiGroups" role="group" aria-label="按入口类型筛选">'+groups.map(g=>btn('api-group',g,'apiGroup','data-v="'+g+'" aria-pressed="'+(g===providerGroup)+'"')).join('')+'</div>'+
   '<p id="apiCount" role="status"></p><div id="providerGrid"></div>');
@@ -733,6 +775,7 @@ function showProvider(id){
  apiPane('api-form','配置 API Key','api-catalog',
   '<div class="apiIdentity">'+apiBadge(p)+'<div><h3>'+esc(p.name)+'</h3><p>'+esc(p.region)+' · '+esc(apiTypes[p.protocol])+'</p></div><small>'+(p.vision?'图文':'文字')+'</small></div>'+
   '<p class="apiInfo">'+esc(p.note)+'</p>'+
+  '<details class="pcInlineHelp"><summary>第一次接入 '+esc(p.name)+'？</summary><p>先读 '+link(p.docs,'官方接口文档')+' 确认可用模型和计费方式。打开 '+link(p.keyUrl,'密钥管理页')+'，登录相同地区的账号，创建并复制 API Key。</p><p>把密钥粘贴到下方，核对模型 ID，再点「验证并启用」。请勿使用聊天账号的登录密码。</p></details>'+
   '<div class="apiField"><label for="keyBox">API Key</label>'+link(p.keyUrl,'获取密钥')+'</div>'+
   '<input class="apiInput" id="keyBox" data-provider="'+esc(id)+'" type="password" placeholder="粘贴 '+esc(p.name)+' 的开发者密钥" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="1024">'+
   '<div class="apiField"><label for="providerModel">模型 ID</label>'+link(p.docs,'接口文档')+'</div>'+
@@ -793,7 +836,7 @@ function configMode(next){
  if(next==='companion'&&!isLocal)return goLocal();
  if(next==='plan'&&isLocal)return confirmMode(next);
  if(next==='api'&&isLocal)return openPanel('connection');
- if(next==='offline'||next==='handoff')return confirmMode(next);
+ if(next==='offline')return confirmMode(next);
  if(next==='api')return showApiCatalog(true);
 }
 async function modelRequest(path,init,ticket){
@@ -1046,7 +1089,7 @@ function guideSteps(key,manual=false){
    ];
    return [
     ['.compose','write','先说一个不完整的想法','比如「想做个网站，暖一点，给咖啡店用」。按 Enter 梳理需求，Shift + Enter 换行。核对想法后，挑选方向来组合创意简报。'],
-    paths,['#connection','spark','怎样用 AI？','选 ChatGPT 协作，在自己的 ChatGPT 中完成任务。用开发者密钥可以直接在这里生成和改写。'],styleStep,models,memoryStep,help
+    paths,['#connection','spark','怎样用 AI？','在电脑上登录 ChatGPT，使用自己的套餐。在手机上可用 API Key。点「接入 AI」查看步骤和官方文档。'],styleStep,models,memoryStep,help
    ];
   case 'quick':return [
    ['.compose','spark','跳过提问，直接写','把目标、限制和想要的输出写在一起。按 Enter 直接生成，之后还能改段落、加偏好。'],
@@ -2124,6 +2167,9 @@ document.addEventListener('click',async e=>{
  case 'skip':return exitExplore();
  case 'mix':return finishExplore();
  case 'limits':return openPanel('limits');
+ case 'api-how':if(!isLocal)return apiGuide();return;
+ case 'pc-back':return goLocal();
+ case 'probe-local':return probeLocal();
  case 'launch-pc':return launchPc(false);
  case 'launch-with':return launchPc(true);
  case 'view-parcel':return viewParcel(false);
@@ -2268,15 +2314,14 @@ function connectionChoices(row){
  const resume=smart()?btn('quick-disconnect','断开并清除密钥','textbutton disconnectNow'):
    prev?btn('reconnect-quick',apiBadge(prev)+'重新连接 '+esc(prev.name),'resumeKey','data-v="'+esc(prev.id)+'"'):'';
  return '<p class="modeHint">可以随时切换，当前草稿会保留。</p><div class="modeList">'+
-  row('companion','spark','ChatGPT 套餐<em class="apiTotal">电脑伴侣</em>','在电脑本机授权和创作，可带入草稿并送回结果。无需 API Key。',false)+
-  row('handoff','spark','用 ChatGPT 协作<em class="apiTotal">无需密钥</em>','复制任务，在自己的 ChatGPT 里发送。把回复贴回来，继续逐段编辑。',mode==='handoff')+
-  row('api','tune',smart()?esc(providerName())+' · 已连接':'API Key · 站内生成',smart()?esc(apiName())+'。点此切换平台或模型。':'支持 OpenAI、Claude、Gemini、DeepSeek 等。使用自己的密钥，按用量计费。',smart())+
+  row('companion','spark','本机 ChatGPT 登录<em class="apiTotal">免 API Key</em>','用自己的套餐生成和改写，免复制粘贴。需在这台电脑启动 Forma 伴侣。',false)+
+  row('api','tune',smart()?esc(providerName())+' · 已连接':'API Key · 网页生成',smart()?esc(apiName())+'。点此切换平台或模型。':'按平台获取密钥，手机也能用。支持 OpenAI、Claude、Gemini、DeepSeek 等，费用另计。',smart())+
   resume+
   row('offline','library','用本地模板','无需账号，直接选图、生成和编辑。',!smart()&&mode!=='handoff')+
-  '</div><p class="modeFine">电脑伴侣需在本机启动。纯网页模式不会读取 ChatGPT 登录状态或消耗套餐额度。'+limitsLink()+'</p>'
+  '</div>'+btn('api-how','如何获取 API Key？查看官方文档','textbutton pcHelp')+'<p class="modeFine">本机登录需要你在 OpenAI 页面授权。'+limitsLink()+'</p>'
 }
 function handoffTools(){
- return '<div class="relayTools">'+btn('handoff-prompt',I('spark',16)+'用 ChatGPT 优化','relayTool')+btn('handoff-execute','在 ChatGPT 运行','relayTool')+'</div>'
+ return '<details class="pcInlineHelp"><summary>手动导入或导出</summary><div class="relayTools">'+btn('handoff-prompt','复制任务与导入回复','relayTool')+btn('handoff-execute','复制到 ChatGPT 运行','relayTool')+'</div></details>'
 }
 function openHandoff(improve){
  if(!d.id||!d.sections)return toast('先生成一份提示词。');
@@ -2370,7 +2415,7 @@ const welcome=intro.then(async()=>{
  trySample()
 });
 function trySample(){
- if(location.hash==='#companion'&&!isLocal){history.replaceState(null,'',location.pathname+location.search);finishTour();openPanel('connection');goLocal();return}
+ if(!isLocal&&(location.hash==='#companion'||(location.pathname.endsWith('/login.html')&&!location.hash))){history.replaceState(null,'',location.pathname.replace(/login\.html$/,'')+location.search);finishTour();openPanel('connection');goLocal();return}
  if(location.hash==='#guide'){
    history.replaceState(null,'',location.pathname+location.search);
    requestedGuide=true;offerGuide();return

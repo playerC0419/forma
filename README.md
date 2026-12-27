@@ -15,13 +15,13 @@
 
 ## 使用自己的 ChatGPT 套餐
 
-[在镜像中打开电脑伴侣说明](https://playerc0419.github.io/forma/#companion) · [安装与隐私说明](companion/README.txt) · [源码下载](https://github.com/playerC0419/forma/archive/refs/heads/main.zip)
+[在镜像中打开电脑伴侣说明](https://playerc0419.github.io/forma/login.html) · [安装与隐私说明](companion/README.txt) · [源码下载](https://github.com/playerC0419/forma/archive/refs/heads/main.zip)
 
-电脑上启动伴侣后，在同一台电脑的镜像中点「接入 AI」→「ChatGPT 套餐」。可带入文字草稿，在独立的本机工作台授权及创作，完成后可选择送回提示词。无需 API Key。网页版与本机端分别保存历史和偏好，网页本身没有直接使用套餐的权限。
+电脑上启动伴侣后，在同一台电脑的镜像中点「接入 AI」→「本机 ChatGPT 登录」。可带入文字草稿，在独立的本机工作台授权及创作，完成后可选择送回提示词。无需 API Key。网页版与本机端分别保存历史和偏好，网页本身没有直接使用套餐的权限。
 
 ## 连接与隐私
 
-- 本地模板无需密钥。ChatGPT 协作需要自己复制任务、提交并粘贴回复。
-- 在「接入 AI」中选择 API Key，选择服务商并验证。密钥随请求通过 Forma 镜像服务端转发到选定服务商，仅在当前页面会话内使用。验证及调用可能产生费用。
+- 本地模板无需密钥。选择「本机 ChatGPT 登录」查看授权步骤。使用套餐时无需复制回复。
+- 在「接入 AI」中可点「如何获取 API Key？查看官方文档」阅读新手指南。选择 API Key 后，选择服务商并验证。密钥随请求通过 Forma 镜像服务端转发到选定服务商，仅在当前页面会话内使用。验证及调用可能产生费用。
 - 联网发现按需读取 [prompts.chat](https://github.com/f/prompts.chat) 的公开模板，关键词在本机筛选。请检查模板内容后再使用。
 - 两个网址的浏览器存储相互独立，请先复制需要的提示词。分享链接不会附带输入、偏好或历史。

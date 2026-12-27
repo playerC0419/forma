@@ -82,6 +82,14 @@ export function handler({auth,respond,loadAsset=name=>readFile(join(folder,name)
      Object.keys(h).some(k=>k.startsWith('x-forma-')))return send(403);
    const url=new URL(req.url,origin),path=url.pathname;
    if(url.origin!==origin||url.hash||req.url.split('?')[0]!==path)return send(403);
+   if(path==='/forma-ready'){
+    // This constant is the only resource the public mirror can read.
+    if(method!=='GET'||req.url!==path||h.origin!=='https://playerc0419.github.io'||h.cookie!==undefined)return send(403);
+    res.setHeader('Access-Control-Allow-Origin','https://playerc0419.github.io');
+    res.setHeader('Vary','Origin');
+    res.setHeader('Cross-Origin-Resource-Policy','cross-origin');
+    return send(200,'forma-desktop-ready-v1','text/plain');
+   }
    if(method==='GET'||method==='HEAD'){
     const external=(h.origin!==undefined&&h.origin!==origin)||
      (h['sec-fetch-site']&&!['same-origin','none'].includes(h['sec-fetch-site']));

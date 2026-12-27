@@ -40,7 +40,7 @@ export function connectPage({status:s,profiles,formKey,running,revoked,invalid})
   (running?'<meta http-equiv="refresh" content="2;url=/connect">':'')+'<title>连接 ChatGPT · Forma</title><link rel="icon" href="/brand.svg"><style>'+css+'</style></head><body><main><header><img src="/brand.svg" alt="" width="34" height="34">Forma<span>本机伴侣</span></header>'+
   '<h1>'+title+'</h1>'+account+'<p role="status"'+((invalid||s.error)&&!running?' class="alert"':'')+'>'+info+'</p>'+
   (!revoked?'<p class="alert">本机已退出，但未能确认远端撤销。请在 ChatGPT 设置中检查应用授权。</p>':'')+
-  (running?'':s.signed?usage+(s.available?'<a class="action" href="/">进入本机工作台</a>':'')+controls:login+usage)+
+  (running?'':s.signed?usage+(s.available?'<a class="action" href="/#use-plan">使用套餐进入工作台</a>':'')+controls:login+usage)+
   note+(!running&&!s.available?'<a href="/" class="link">返回本机工作台</a>':'')+'</main>'+welcome+'</body></html>';
 }
 

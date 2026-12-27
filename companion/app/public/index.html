@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://cdn.jsdelivr.net https://forma-mirror.wjciajackson.chatgpt.site">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:4719/forma-ready https://raw.githubusercontent.com https://cdn.jsdelivr.net https://forma-mirror.wjciajackson.chatgpt.site">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8fbff">
 <title>Forma · 口袋工作台</title>
@@ -10,7 +10,7 @@
 <meta property="og:description" content="选图理清需求，编辑、拆解、组合提示词。试试六种不同的创作方式。">
 <meta property="og:image" content="https://playerc0419.github.io/forma/icon-512.png">
 <meta property="og:url" content="https://playerc0419.github.io/forma/">
-<meta name="description" content="选图整理想法，生成可以直接使用的提示词。支持本地模板、电脑伴侣、ChatGPT 协作和自备 API Key。">
+<meta name="description" content="选图整理想法，生成可以直接使用的提示词。支持本机 ChatGPT 登录、自备 API Key 和本地模板。">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forma">
@@ -18,7 +18,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<script src="./boot.js" defer></script>
+<script src="./boot.js?v=fffde540b3e2f504" defer></script>
 <link rel="icon" href="./brand.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./explore.css"><link rel="stylesheet" href="./brief.css">
 <link rel="stylesheet" href="./modes.css">
 <link rel="stylesheet" href="./reverse.css">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="./discover.css">
 <link rel="stylesheet" href="./lab.css">
 <link rel="stylesheet" href="./connect.css">
-<link rel="stylesheet" href="./companion.css">
+<link rel="stylesheet" href="./companion.css?v=fffde540b3e2f504">
 </head>
 <body class="arriving">
 <div class="backdrop" aria-hidden="true"><canvas id="silk"></canvas></div>
@@ -81,5 +81,5 @@
  </section>
 </dialog>
 <div id="notice" role="status" aria-live="polite"></div>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=fffde540b3e2f504"></script>
 <noscript>请开启 JavaScript，或<a href="https://forma-pocket.wjciajackson.chatgpt.site/" rel="noreferrer">访问 Forma 原站</a>。</noscript></body></html>
