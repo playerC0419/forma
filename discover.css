@@ -1,0 +1,101 @@
+.fd{container-type:inline-size;color:var(--ink);text-align:left;min-width:0}
+.fdSearch,.fdPanel,.fdPane{border:1px solid #dce6f3;border-radius:20px;background:#ffffffed;box-shadow:0 9px 33px #24467909;min-width:0}
+.fdSearch{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:12px 20px;padding:16px 20px}
+.fdSources,.fdForm,.fdForm label,.fdTags,.fdHit,.fdMark,.fdLabel,.fdActions,.fdHeading,.fdPager{display:flex;align-items:center}
+.fdSources{gap:2px;border-radius:12px;background:#edf3fb;padding:4px}
+.fdSources button,.fdTags button,.fdButton,.fdGo,.fdLink{font-size:14px;gap:6px;line-height:1.4;font-weight:500;min-height:36px}
+.fdSources button{flex:1;border-radius:9px;color:#53627d;padding:0 14px}
+.fdSources button[aria-pressed=true]{background:white;color:#1c5bc1;box-shadow:0 2px 7px #16428216}
+.fdForm{gap:8px;min-width:0}
+.fdForm label{flex:1;gap:9px;border:1px solid #dbe4f1;background:#f8faff;border-radius:12px;min-width:0;min-height:44px;color:#71809b;padding:0 12px}
+.fdForm input{width:100%;min-width:0;font-size:14px;color:var(--ink);line-height:2}
+.fdGo,.fdButton{min-height:41px;border-radius:11px;padding:0 15px}
+.fdGo{color:white;background:linear-gradient(110deg,#2866da,#4359d2);box-shadow:0 4px 12px #3561d51e}
+.fdButton{color:#31537e;border:1px solid #d7e4f4;background:white}
+.fdGo:hover{background:#2455c3;box-shadow:0 5px 12px #3561d534}
+.fdButton:hover,.fdTags button:hover,.fdSources button:hover{background:#edf5ff;color:#2459c8}
+.fdTags{grid-column:1/-1;gap:6px;flex-wrap:wrap}
+.fdTags button{min-height:30px;padding:0 12px;border-radius:9px;font-size:14px;color:#536785}
+.fdTags button[aria-pressed=true]{color:#245ac6;background:#e8f1ff}
+.fdInfo{font-size:13px;color:#586b86;padding:12px 5px;line-height:1.65;overflow-wrap:anywhere}
+.fd a,.fdLink{color:#265fc0;text-decoration:none}
+.fd a:hover,.fdLink:hover{text-decoration:underline}
+.fdLink{font-size:13px;min-height:28px;padding:0 4px}
+.fdLink:disabled{opacity:.48;cursor:default;text-decoration:none}
+.fdCols{display:grid;grid-template-columns:minmax(225px,34%) minmax(0,1fr);align-items:start;gap:16px}
+.fdPane{padding:9px 8px}
+.fdList{display:grid;gap:4px;max-height:553px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#d9e3f4 transparent;scrollbar-width:thin;scroll-margin-top:12px}
+.fdHit{width:100%;padding:13px 11px;justify-content:flex-start;text-align:left;gap:12px;border-radius:14px;min-width:0;border:1px solid transparent}
+.fdHit:hover{background:#f6f9fd}
+.fdHit:focus-visible{outline-offset:-3px}
+.fdHit[aria-pressed=true]{border-color:#c5dafa;background:#eef5ff;color:#1f50ad}
+.fdHit span:last-child{display:grid;min-width:0;gap:3px}
+.fdHit strong,.fdHit small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
+.fdHit small{font-size:12px;font-weight:400;color:#627592}
+.fdMark{flex:none;width:36px;height:36px;justify-content:center;border-radius:12px;background:#e6f0ff;color:#3766ce}
+.fdThumb{display:block;flex:none;width:54px;aspect-ratio:1.6;border-radius:9px;overflow:hidden}
+.fdThumb svg{display:block;width:100%;height:100%;object-fit:cover}
+.fdOrigin{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+.fdOrigin .fdSource{font-size:.875rem}
+.fdRemove{font-size:.875rem;min-height:32px;padding:0 8px;gap:5px;color:#687995;border-radius:9px}
+.fdRemove:hover,.fdRemove[data-confirm=yes]{background:#fff1ee;color:#ac463f}
+.fdMark-image{background:#faeefd;color:#965bc3}
+.fdMark-other{background:#e0f7f4;color:#16837d}
+.fdMark-web{background:#fff0e3;color:#ba622d}
+.fdMark-online{background:#ebecff;color:#5f56c5}
+.fdPager{gap:14px;padding-top:9px;margin-top:8px;justify-content:center;border-top:1px solid var(--line);font-size:13px;color:#6b7890}
+.fdPager:empty{display:none}
+.fdPanel{padding:22px 24px;scroll-margin-top:14px}
+.fdHeading{justify-content:space-between;gap:12px;align-items:flex-start}
+.fdHeading>div{min-width:0}
+.fdHeading h3{font-size:20px;font-weight:650;letter-spacing:-.025em;line-height:1.4;overflow-wrap:anywhere}
+.fdHeading button{min-height:35px;padding-inline:10px;font-size:13px}
+.fdTag{display:block;margin-bottom:5px;font-size:12px;font-weight:600;color:#3164b9}
+.fdSource,.fdNote{line-height:1.65;color:#62718a;font-size:12px}
+.fdSource{margin-top:6px}
+.fdLabel{justify-content:space-between;flex-wrap:wrap;font-size:14px;font-weight:600;min-height:28px;margin:14px 0 6px}
+.fdFormat{margin-top:12px;color:#385e9a;font-size:13px}
+.fdFormat summary{cursor:pointer}
+.fdFormat pre{max-height:250px;overflow:auto;margin:9px 0;padding:12px;border-radius:10px;background:#f1f6ff;white-space:pre-wrap;overflow-wrap:anywhere;color:#304667;font:inherit;line-height:1.75}
+.fdLimit:not(:empty){font-size:13px;color:#a54e13;margin-top:6px}
+.fdPanel textarea{background:#f8faff;resize:vertical;border:1px solid #dfe7f3;border-radius:13px;padding:11px 14px;font-size:14px;line-height:1.75;min-height:70px;color:#2a3956;overflow-wrap:anywhere}
+.fdPanel textarea:focus,.fdForm label:focus-within{background:#fff;box-shadow:0 0 0 3px #d9e9ff90;border-color:#83acf2}
+.fdNote{margin-top:9px}
+.fdActions{margin-top:18px;gap:8px;flex-wrap:wrap}
+.fdActions button{flex:1 0 auto;padding:5px 11px}
+.fdActions .fdGo{flex-grow:1.5}
+.fdReturn{display:none}
+.fdCols.fdEmpty{grid-template-columns:1fr}
+.fdNone{text-align:center;padding:42px 14px;color:#61738c}
+.fdNone h3{margin:10px auto 4px;color:var(--ink)}
+.fdNone p{margin-bottom:16px;font-size:14px}
+.fdNone button{margin:4px}
+@container (max-width:780px){
+  .fdSearch{grid-template-columns:minmax(0,1fr);padding:12px}
+  .fdPanel{padding:17px}
+  .fdHit{gap:8px;padding:10px}
+  .fdCols{gap:12px}
+  .fdActions .fdGo{flex-basis:100%}
+}
+@container (max-width:650px){
+  .fdCols{grid-template-columns:minmax(0,1fr)}
+  .fdList{max-height:208px}
+  .fdReturn{display:inline-flex;margin-top:10px}
+  .fdHeading h3{font-size:18px}
+  .fdSources button,.fdTags button{padding:0 8px}
+  .fdTags{gap:4px}
+  .fdPanel textarea,.fdForm input{font-size:16px}
+  .fdPanel textarea{padding:10px;font-size:max(14px,1rem)}
+  .fdInfo{font-size:12px}
+  .fdForm label{padding:0 9px;gap:5px}
+  .fdGo{padding-inline:12px}
+  .fdActions button{padding-inline:7px}
+  .fdPanel .fdButton{font-size:13px}
+}
+@container (max-width:340px){
+  .fdPanel{padding:13px}
+  .fdHeading{flex-wrap:wrap}
+  .fdSources button{padding-inline:4px;font-size:13px}
+  .fdForm label svg{display:none}
+  .fdThumb{width:46px}
+}

@@ -1,0 +1,27 @@
+const paths = {
+ help:'<circle cx="12" cy="12" r="9.2"/><path d="M9.25 9a2.8 2.8 0 0 1 5.55.55c0 1.95-2.8 2.08-2.8 4M12 17h.01" />',
+ library:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+ history:'<path d="M3 11a9 9 0 1 1 2.9 7.6M3 5v6h5M12 7v5l3 2"/>',
+ settings:'<circle cx="12" cy="12" r="3.3"/><path d="M10 2h4l.6 2.3 2.3 1.3 2.3-.6 2.1 3.5-1.7 1.8v3.4l1.7 1.8-2.1 3.5-2.3-.6-2.3 1.3L14 22h-4l-.6-2.3-2.3-1.3-2.3.6-2.1-3.5 1.7-1.8v-3.4L2.7 8.5 4.8 5l2.3.6 2.3-1.3z"/>',
+ auto:'<path d="M3 9V6c0-2 1-3 3-3h3m6 0h3q3 0 3 3v3m0 6v3q0 3-3 3h-3m-6 0H6q-3 0-3-3v-3"/><path d="M12 6.8c.65 3.65 1.55 4.55 5.2 5.2-3.65.65-4.55 1.55-5.2 5.2-.65-3.65-1.55-4.55-5.2-5.2 3.65-.65 4.55-1.55 5.2-5.2z"/>',
+ spark:'<path fill="currentColor" stroke="none" d="M10 2.5C11.35 10 12 10.8 19.2 12.3 12 13.7 11.4 14 10 22c-1.3-7.8-2-8.2-9.2-9.7C8 11 8.7 10 10 2.5Zm8.6-2c.8 3.7 1 4 4.6 4.8-3.6.8-3.8 1-4.6 4.7-.8-3.7-1-4-4.6-4.7 3.6-.8 3.8-1.1 4.6-4.8Z"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ tune:'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/>',
+ image:'<rect x="2.5" y="3" width="19" height="18" rx="4"/><circle cx="8" cy="8.5" r="1.7"/><path d="m3 17 4-3.6Q8 12.6 9 13.5l2 1.8 4.4-4.4Q16.7 9.6 18 11l3.5 3.7"/>',
+ write:'<path d="M4 13.6 14.8 2.8q1-1 2.3 0l3.2 3.1q1 1.2 0 2.4L9.5 19l-7 2zM13 5l5.3 5.3M13 21h8"/>',
+ web:'<rect x="2" y="3.5" width="20" height="17" rx="3"/><path d="M2 9h20M6 6.2h.2m2.8 0h.2M8.8 9v11"/>',
+ other:'<path d="M6 16c0-3-3-3-3-7a7.5 7.5 0 0 1 15 0c0 4-3 4-3 7zM8 20h5m-4 2h3"/>',
+ dice:'<g transform="rotate(-15 12 12)"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M8 8h.1M16 8h.1M12 12h.1M8 16h.1M16 16h.1" stroke-width="2.8"/></g>',
+ plus:'<path d="M4 12h16M12 4v16"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',check:'<path d="m4 12 5 5L20 6"/>',
+ lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+ unlock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8-1M12 14v3"/>',
+ copy:'<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4.5 16A2.5 2.5 0 0 1 3 13.5v-8A2.5 2.5 0 0 1 5.5 3h8A2.5 2.5 0 0 1 16 5"/>',
+ search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+ refresh:'<path d="M3 11a9 9 0 0 1 15-5l2 2m0-5v5h-5M21 13a9 9 0 0 1-15 5l-2-2m0 5v-5h5"/>',
+ trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/>',
+ bookmark:'<path d="M5 5q0-2 2-2h10q2 0 2 2v16l-7-4-7 4z"/>',
+ liked:'<path fill="currentColor" d="M5 5q0-2 2-2h10q2 0 2 2v16l-7-4-7 4z"/>',
+ star:'<path d="m12 2 3 6.6 7 .8-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7-5.2-5 7-.8z"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>'
+};
+export const icon=(name,n=19)=>'<svg width="'+n+'" height="'+n+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
