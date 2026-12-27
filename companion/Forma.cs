@@ -30,8 +30,32 @@ internal sealed class Forma : Form
         "app.js apple-touch-icon.png art.js boot.js brand.svg brief.css brief.js companion.css companion.js connect.css directions.js discover.css discover.js discovery-client.js engine.js explore.css explore.js fusion.css fusion.js handoff.js icon-192.png icon-512.png icons.js index.html lab.css lab.js manifest.webmanifest modes.css preferences.js profile.js qr.svg reverse.css reverse.js story-pictures.js style.css templates.js trip-pictures.js trip-planner.js visual-pictures.js work-pictures.js").Split(' ');
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args.Length==1 && args[0]=="--check-package") {
+            try {
+                string dir=Prepare();
+                if (Ready()) throw new IOException();
+                var setup=new ProcessStartInfo(Path.Combine(dir,@"runtime\node.exe"),"app/server.mjs");
+                setup.UseShellExecute=false;setup.CreateNoWindow=true;setup.WorkingDirectory=dir;
+                using(var child=Process.Start(setup)) {
+                    try {
+                        for(int i=0;i<35 && !child.HasExited;i++) {
+                            System.Threading.Thread.Sleep(200);
+                            if (!Ready() || child.HasExited) continue;
+                            var req=(HttpWebRequest)WebRequest.Create(Address+"connect");
+                            req.AllowAutoRedirect=false;req.Proxy=null;req.Timeout=3000;
+                            using(var res=(HttpWebResponse)req.GetResponse())
+                            using(var input=new StreamReader(res.GetResponseStream())) {
+                                if(res.StatusCode==HttpStatusCode.OK && input.ReadToEnd().Contains("使用 ChatGPT 继续")) return;
+                            }
+                            break;
+                        }
+                        throw new IOException();
+                    } finally {if(!child.HasExited){child.Kill();child.WaitForExit(2500);}}
+                }
+            } catch {Environment.ExitCode=1;return;}
+        }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new Forma());
@@ -190,9 +214,9 @@ internal sealed class Forma : Form
         Busy(true);
         other = false; state.Text = "正在启动 Forma…";
         try {
-            root = await Task.Run<string>(Prepare);
+            root = await Task.Run(new Func<string>(Prepare));
             if (closing) return;
-            other = await Task.Run<bool>(Ready);
+            other = await Task.Run(new Func<bool>(Ready));
             if (closing) return;
             if (other) {
                 state.Text = "本机已有伴侣在运行";
@@ -205,7 +229,7 @@ internal sealed class Forma : Form
                 await Task.Delay(180);
                 if (closing) return;
                 if (!Running()) break;
-                bool ready = await Task.Run<bool>(Ready);
+                bool ready = await Task.Run(new Func<bool>(Ready));
                 if (closing) return;
                 if (ready && Running()) {
                     state.Text = "本机工作台已就绪";
@@ -233,7 +257,7 @@ internal sealed class Forma : Form
         if (on && MessageBox.Show(this, "允许浏览器通过 forma-companion:// 启动伴侣？此选项仅影响当前 Windows 用户，不会自动授权 ChatGPT。", "允许网页唤起",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         Busy(true);
         try {
-            string checkedDir = await Task.Run<string>(Prepare);
+            string checkedDir = await Task.Run(new Func<string>(Prepare));
             if (closing || checkedDir!=root) return;
             var args=Node("app/windows-launch.mjs "+(on?"--register":"--unregister"));
             using (Process p = Process.Start(args)) {

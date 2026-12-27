@@ -56,6 +56,11 @@ jobs:
           $out = Get-Item -LiteralPath "$env:RUNNER_TEMP/Forma.exe"
           if ($out.Length -lt 10000000) {throw 'Missing embedded companion data'}
           "$((Get-FileHash -LiteralPath $out.FullName -Algorithm SHA256).Hash)  Forma.exe" | Set-Content -LiteralPath "$env:RUNNER_TEMP/SHA256.txt" -Encoding ascii
+      - name: Check the packaged desktop engine and login page without an account
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$env:RUNNER_TEMP/Forma.exe" -ArgumentList '--check-package' -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode -ne 0) {throw "Companion package verification failed"}
       - name: Publish the Windows companion
         shell: pwsh
         env:
