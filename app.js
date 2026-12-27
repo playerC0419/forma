@@ -467,7 +467,7 @@ function limitsPanel(){
  }).join('');
  return '<p class="limitsIntro">无 AI 时，六种模式都能打开。带灰色锁的操作需要连接模型。</p>'+
   '<table class="limitsTable" aria-label="六种模式的功能对照"><thead><tr><th scope="col">工作模式</th><th scope="col">无 AI 可用</th><th scope="col">连接 AI 后</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-  '<p class="limitsNote">联网查找模板需要网络。AI 看图需要支持图片的模型。选择目标格式只会改变提示词的写法。ChatGPT 协作在外部完成。站内 AI 在原站连接 API 后使用，两个网址的历史记录分开保存。</p>'+
+  '<p class="limitsNote">联网查找模板需要网络。AI 看图需要支持图片的模型。选择目标格式只会改变提示词的写法。ChatGPT 协作在外部完成，站内 AI 需连接 API。</p>'+
   '<div class="modelButtons">'+btn('close',smart()?'知道了':'继续本地创作','ghost')+btn('connection',I('tune',16)+(smart()?'管理连接':'接入 AI'),'primary')+'</div>'
 }
 function renderUsage(){
@@ -516,7 +516,12 @@ function confirmMode(next){
 }
 async function updateStatus(){
  const ticket=++statusRequest;
- const next={available:false,providers:[]};
+ let next;
+ try{
+  const resp=await fetch('https://forma-mirror.wjciajackson.chatgpt.site/api/status',{method:'POST',mode:'cors',referrerPolicy:'origin',cache:'no-store',credentials:'omit',redirect:'error',signal:timedSignal(7000)});
+  if(!resp.ok)throw Error();
+  next=await resp.json()
+ }catch{next={...engine,available:false}}
  if(ticket!==statusRequest)return;
  engine=next;
  if(document.body.classList.contains('opening'))showConnection();
@@ -580,16 +585,101 @@ function apiPane(view,title,back,content){
  presentModal();
  $('.apiBack',modal).focus({preventScroll:true})
 }
-function showApiCatalog(){
- const text=d?.sections?finalText(d.sections):d?.idea?.trim();
- const extra=text?btn('carry-copy',d?.sections?'复制当前提示词':'复制想法','ghost'):'';
- apiPane('providers','用自己的 API Key','api-back',
-   '<div class="originChoice"><p><strong>在 Forma 完整版连接模型</strong></p><p>在原站可以使用 AI 看图、生成和自动评估。请使用自己的密钥，服务商可能按调用量计费。</p><p>两个网址的作品和偏好分开保存。原站将在新标签页打开，当前页面会保留。'+(text?'可以先复制当前内容。':'')+'</p>'+
-   '<div class="phoneAux">'+extra+'<a class="visitOrigin" target="_blank" rel="noopener noreferrer" href="https://forma-pocket.wjciajackson.chatgpt.site/#api">打开完整版 ↗</a></div></div>');
+function showApiCatalog(reset=false){
+ if(reset){providerQuery='';providerGroup='全部'}
+ const providers=apiDirectory();
+ if(!providers.length){
+  apiPane('providers','选择 API 服务商','api-back','<p class="apiInfo">镜像服务暂时不可用。可在<a target="_blank" rel="noopener noreferrer" href="https://forma-pocket.wjciajackson.chatgpt.site/#api">原站连接 AI</a>，或在这里重试。</p>'+btn('api-refresh','重新加载','ghost'));
+  return
+ }
+ const account=sessionApi?'<div class="apiActive"><span>'+I('check',16)+'已验证 · '+esc(providerName())+' · '+esc(sessionApi.model)+'</span>'+btn('forget-key','清除密钥','textbutton')+'</div>':
+  '';
+ const groups=['全部','国内平台','国际平台','模型聚合','可传图'];
+ apiPane('providers','选择 API 服务商','api-back',
+  '<div class="apiIntro">选一个已有账号的平台。下一步可以获取密钥，常用模型已预填。</div>'+account+
+  '<label class="finder apiFinder">'+I('search',17)+'<input id="providerSearch" type="search" maxlength="90" aria-label="搜索服务商或模型" placeholder="搜索服务商或模型，如 Claude、通义、Kimi" autocomplete="off" value="'+esc(providerQuery)+'"></label>'+
+  '<div class="apiGroups" role="group" aria-label="按入口类型筛选">'+groups.map(g=>btn('api-group',g,'apiGroup','data-v="'+g+'" aria-pressed="'+(g===providerGroup)+'"')).join('')+'</div>'+
+  '<p id="apiCount" role="status"></p><div id="providerGrid"></div>');
+ drawProviders()
 }
-function showProvider(){return showApiCatalog()}
-function drawProviders(){}
-function useKey(){return showApiCatalog()}
+function drawProviders(){
+ const host=$('#providerGrid');if(!host)return;
+ const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s._/-]/g,'');
+ const q=norm(providerQuery);
+ const entries=apiDirectory().filter(p=>{
+  if(providerGroup==='可传图'?!p.vision:providerGroup!=='全部'&&p.group!==providerGroup)return false;
+  const aliases=providerAliases[p.id.split('-')[0]]||'';
+  return norm([p.name,p.model,p.group,p.region,p.host,p.id,aliases].join(' ')).includes(q)
+ });
+ const common=entries.filter(p=>apiPopular.includes(p.id)).sort((a,b)=>apiPopular.indexOf(a.id)-apiPopular.indexOf(b.id));
+ const rows=providerGroup==='全部'&&!q?[['常用入口',common],...['国内平台','国际平台','模型聚合'].map(g=>[g,entries.filter(p=>p.group===g&&!common.includes(p))])]:[['',entries]];
+ const subtitles={'国内平台':'国内平台使用对应区域的开发者密钥。','国际平台':'使用国际站或指定区域的密钥，请核对服务区域。','模型聚合':'使用聚合平台的密钥。请求会经该平台转发到所选模型。','可传图':'默认模型支持图文。改用其他模型后，请先核对该模型是否支持图片。'};
+ $('#apiCount').textContent=entries.length+' 个入口 · '+(subtitles[providerGroup]||'选择与你的密钥匹配的服务商和地区。');
+ all('.apiGroup',modal).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===providerGroup)));
+ host.innerHTML=rows.filter(([,ps])=>ps.length).map(([label,ps])=>(label?'<h3>'+label+'</h3>':'')+
+  '<div class="apiTiles">'+ps.map(p=>btn('provider',apiBadge(p)+'<span class="apiTileText"><b>'+esc(p.name)+'</b><small>'+esc(p.region)+' · '+(p.vision?'图文':'文字')+'</small></span>'+(p.vision?I('image',15):''),'apiTile','data-v="'+esc(p.id)+'" title="'+esc(p.name+' · '+(p.model||'自填模型')+' · '+p.host)+'"')).join('')+'</div>').join('')||
+ '<div class="apiNone"><p>没有符合条件的入口</p>'+btn('api-reset','查看全部','ghost')+'</div>';
+ host.scrollTop=0
+}
+function showProvider(id){
+ const p=byProvider(id);if(!p)return showApiCatalog(true);
+ const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+label+'</a>';
+ const channel=p.group==='模型聚合'?'请求会经聚合平台转发至所选模型':p.protocol==='chat'?'兼容指请求格式。请使用该平台自己的密钥':'由该平台直接提供服务';
+ const initial=p.id===sessionApi?.provider.id?sessionApi.model:p.model;
+ apiPane('api-form','配置 API Key','api-catalog',
+  '<div class="apiIdentity">'+apiBadge(p)+'<div><h3>'+esc(p.name)+'</h3><p>'+esc(p.region)+' · '+esc(apiTypes[p.protocol])+'</p></div><small>'+(p.vision?'图文':'文字')+'</small></div>'+
+  '<p class="apiInfo">'+esc(p.note)+'</p>'+
+  '<div class="apiField"><label for="keyBox">API Key</label>'+link(p.keyUrl,'获取密钥')+'</div>'+
+  '<input class="apiInput" id="keyBox" data-provider="'+esc(id)+'" type="password" placeholder="粘贴 '+esc(p.name)+' 的开发者密钥" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="1024">'+
+  '<div class="apiField"><label for="providerModel">模型 ID</label>'+link(p.docs,'接口文档')+'</div>'+
+  '<input class="apiInput" id="providerModel" aria-describedby="modelHint" type="text" value="'+esc(initial||'')+'" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="填写平台提供的模型或接入点 ID" maxlength="180">'+
+  '<div class="modelHint" id="modelHint">填写该区域已开通的模型。'+(p.model?btn('api-default','恢复默认','textbutton','data-v="'+esc(id)+'"'):'请从控制台复制 ID。')+'</div>'+
+  (p.id==='anthropic'?'<div class="apiField"><label for="providerWorkspace">工作区 ID · 组织级密钥必填</label></div><input id="providerWorkspace" class="apiInput" type="text" placeholder="wrkspc_…　工作区级密钥留空" maxlength="100" autocomplete="off" spellcheck="false">':'')+
+  '<div class="apiRoute"><b>'+esc(p.host)+'</b><p>'+channel+'。密钥和请求通过 Forma 镜像服务端转发至此平台，服务端不保存密钥。刷新、断开或切换后需重新填写。</p></div>'+
+  '<p class="apiCost">验证发一次简短测试，不含草稿。测试及后续调用可能计费。匹配和生成会发送相关输入、偏好和参考资料。</p>'+
+  '<div id="keyError" role="alert"></div><div class="apiSubmit">'+btn('api-catalog','换服务商','ghost')+btn('use-key','验证并启用','primary')+'</div>');
+ if(innerWidth>650)$('#keyBox').focus({preventScroll:true})
+}
+async function useKey(){
+ const field=$('#keyBox'),modelField=$('#providerModel');
+ if(!field||!modelField||keyTest||!modal.open)return;
+ const provider=byProvider(field.dataset.provider),key=field.value.trim(),model=modelField.value.trim();
+ const error=$('#keyError'),submit=$('[data-action=use-key]',modal);
+ if(!provider)return showApiCatalog(true);
+ if(!/^[\x21-\x7e]{8,1024}$/.test(key)||key.includes(',')||provider.id==='openai'&&!/^sk-[\w-]{20,512}$/.test(key)){
+  error.textContent='请检查密钥是否完整。只粘贴密钥本身，无需 Bearer 前缀。';field.focus();return
+ }
+ if(!/^[A-Za-z0-9][\w./:@-]{0,179}$/.test(model)||model.includes('..')||model.includes('//')||model.includes(key)||/^(?:https?:|sk-|AIza|gsk_|hf_|pplx-|xai-|nvapi-)/i.test(model)){
+  error.textContent='请填写模型 ID 或接入点 ID。这里不能填写密钥或服务网址。';modelField.focus();return
+ }
+ const workspaceField=$('#providerWorkspace'),workspace=workspaceField?.value.trim()||'';
+ if(workspace&&!/^wrkspc_[A-Za-z0-9_-]{1,90}$/.test(workspace)){
+   error.textContent='请核对 Claude 工作区 ID，通常以 wrkspc_ 开头。';return
+ }
+ const knownKey=[["sk-ant-","anthropic"],["sk-or-v1-","openrouter"],["AIza","gemini"],["sk-proj-","openai"],["sk-svcacct-","openai"],["gsk_","groq"],["hf_","huggingface"],["pplx-","perplexity"],["xai-","xai"],["nvapi-","nvidia"]].find(([prefix])=>key.startsWith(prefix));
+  if((knownKey&&knownKey[1]!==provider.id)||/^sk-(?:admin-|org-)/i.test(key)){
+   error.textContent='密钥前缀与所选平台不匹配，请先核对服务商。';return
+ }
+ const candidate={provider,key,model,workspace};
+ const controller=keyTest=new AbortController();
+ if(workspaceField)workspaceField.disabled=true;
+ error.textContent='';field.disabled=modelField.disabled=submit.disabled=true;submit.textContent='正在验证…';
+ try{
+  const resp=await fetch('https://forma-mirror.wjciajackson.chatgpt.site/api/provider/check',{method:'POST',headers:{'Content-Type':'application/json',...providerHeaders(candidate)},body:'{}',cache:'no-store',credentials:'omit',mode:'cors',referrerPolicy:'origin',redirect:'error',signal:joinedSignals([controller.signal,timedSignal(100000)])});
+  const data=await resp.json();
+  if(keyTest!==controller||!field.isConnected||!modal.open)return;
+  if(!resp.ok||data?.ok!==true){
+   error.textContent=typeof data?.error==='string'&&!data.error.includes(key)?data.error:'未能验证，请检查密钥、模型和区域。';error.scrollIntoView({block:'nearest'});return
+  }
+  sessionApi=candidate;save('lastProvider',provider.id);field.value='';keyTest=null;
+  confirmMode('api');toast('已连接 '+provider.name+' · '+model)
+ }catch(e){
+  if(keyTest===controller)error.textContent=e.name==='TimeoutError'?'验证超时，请稍后重试。':'验证失败，请检查网络和服务商入口。'
+ }finally{
+  if(keyTest===controller)keyTest=null;
+  if(field.isConnected){if(workspaceField)workspaceField.disabled=false;field.disabled=modelField.disabled=submit.disabled=false;submit.textContent='验证并启用'}
+ }
+}
 
 function modePanel(){
  const row=(id,icon,title,hint,active)=>btn('mode',`<span class="modeIcon">${I(icon,23)}</span><span class="modeText"><b>${title}</b><small>${hint}</small></span>${active?'<span class="modeActive">'+I('check',15)+'当前</span>':''}`,'modeRow '+id,'data-v="'+id+'" aria-pressed="'+active+'"');
@@ -599,7 +689,14 @@ function configMode(next){
  if(next==='offline'||next==='handoff')return confirmMode(next);
  if(next==='api')return showApiCatalog(true);
 }
-async function modelRequest(){throw Error('请在 Forma 原站连接模型。')}
+async function modelRequest(path,init,ticket){
+ if(ticket!==pending)throw new DOMException('已取消','AbortError');
+ const connection=sessionApi;
+ if(!smart())throw Error('请先验证 API Key。');
+ const res=await fetch('https://forma-mirror.wjciajackson.chatgpt.site'+path.replace('/api/','/api/provider/'),{...init,headers:{...init.headers,...providerHeaders(connection)},cache:'no-store',redirect:'error',credentials:'omit',mode:'cors',referrerPolicy:'origin'});
+ if(connection!==sessionApi||!smart())throw Error('连接已切换，请重新生成。');
+ return res;
+}
 const cleanError=s=>String(s).replace(/[。.,，]+$/u,'');
 function startExplore(sample=false){
  if(editRow>=0)return toast('请先确认或取消正在编辑的内容。');
@@ -1936,7 +2033,6 @@ document.addEventListener('click',async e=>{
  case 'use-key':return useKey();
  case 'forget-key':confirmMode('offline');return toast('本页密钥已清除，已切换为无 AI。');
  case 'pocket-install':case 'pocket-share':return pocketDialog(action);
- case 'carry-copy':return copy(false,d?.sections?finalText(d.sections):d?.idea?.trim()||'','已复制，前往完整版后可粘贴');
  case 'pocket-copy-link':return copy(false,'https://playerc0419.github.io/forma/','已复制 Forma 网址');
  case 'pocket-system-share':return pocketShare();
  case 'reconnect-quick':return showProvider(v);
@@ -2052,9 +2148,9 @@ function connectionChoices(row){
  const prev=byProvider(storage('lastProvider',''));
  const resume=smart()?btn('quick-disconnect','断开并清除密钥','textbutton disconnectNow'):
    prev?btn('reconnect-quick',apiBadge(prev)+'重新连接 '+esc(prev.name),'resumeKey','data-v="'+esc(prev.id)+'"'):'';
- return '<p class="modeHint">GitHub 镜像支持六种模式的本地操作。需要 AI 看图、自动运行或改写时，请打开完整版。</p><div class="modeList">'+
+ return '<p class="modeHint">可以随时切换，当前草稿会保留。</p><div class="modeList">'+
   row('handoff','spark','用 ChatGPT 协作<em class="apiTotal">无需密钥</em>','复制任务，在自己的 ChatGPT 里发送。把回复贴回来，继续逐段编辑。',mode==='handoff')+
-  row('api','tune','在完整版使用 API Key ↗','前往 Forma 原站连接模型，独立计费。密钥和草稿不会通过链接传递。',false)+
+  row('api','tune',smart()?esc(providerName())+' · 已连接':'API Key · 站内生成',smart()?esc(apiName())+'。点此切换平台或模型。':'支持 OpenAI、Claude、Gemini、DeepSeek 等。使用自己的密钥，按用量计费。',smart())+
   resume+
   row('offline','library','用本地模板','无需账号，直接选图、生成和编辑。',!smart()&&mode!=='handoff')+
   '</div><p class="modeFine">ChatGPT 协作不读取登录状态。本站暂不能直接调用你的套餐额度。'+limitsLink()+'</p>'
@@ -2122,7 +2218,7 @@ window.addEventListener('pageshow',e=>{
 });
 function pocketTools(){
  const icon='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2M12 14V2m-4 4 4-4 4 4"/></svg>';
- return '<div class="pocketTools">'+(!window.navigator.standalone&&!window.matchMedia?.('(display-mode: standalone)').matches?btn('pocket-install',icon+'添加到主屏幕',''): '')+btn('pocket-share','<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.8"/><circle cx="18" cy="5" r="2.8"/><circle cx="18" cy="19" r="2.8"/><path d="M7.5 10.7l8-4.4m-8 7 8 4.4"/></svg>'+'分享 Forma','')+'<a class="originalLink" href="https://forma-pocket.wjciajackson.chatgpt.site/" target="_blank" rel="noopener noreferrer">打开完整版 ↗</a></div>';
+ return '<div class="pocketTools">'+(!window.navigator.standalone&&!window.matchMedia?.('(display-mode: standalone)').matches?btn('pocket-install',icon+'添加到主屏幕',''): '')+btn('pocket-share','<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.8"/><circle cx="18" cy="5" r="2.8"/><circle cx="18" cy="19" r="2.8"/><path d="M7.5 10.7l8-4.4m-8 7 8 4.4"/></svg>'+'分享 Forma','')+'<a class="originalLink" href="https://forma-pocket.wjciajackson.chatgpt.site/" target="_blank" rel="noopener noreferrer">原站</a></div>';
 }
 function pocketDialog(kind){
  cancelKeyTest();

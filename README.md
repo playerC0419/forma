@@ -1,6 +1,6 @@
 # Forma · 让想法成形
 
-[打开 GitHub Pages 镜像](https://playerc0419.github.io/forma/) · [打开 Forma 完整版](https://forma-pocket.wjciajackson.chatgpt.site/)
+[打开 GitHub Pages 镜像](https://playerc0419.github.io/forma/) · [打开 Forma 原站](https://forma-pocket.wjciajackson.chatgpt.site/)
 
 用一句话描述想做的事，挑选参考方向，再逐段检查和修改提示词。
 
@@ -16,6 +16,6 @@
 ## 连接与隐私
 
 - 本地模板无需密钥。ChatGPT 协作需要自己复制任务、提交并粘贴回复。
-- AI 看图、模型生成和自动评估需在[原站连接自己的 API Key](https://forma-pocket.wjciajackson.chatgpt.site/#api)，可能产生费用。GitHub 页面不收集密钥。
+- 在「接入 AI」中选择 API Key，选择服务商并验证。密钥随请求通过 Forma 镜像服务端转发到选定服务商，仅在当前页面会话内使用。验证及调用可能产生费用。
 - 联网发现按需读取 [prompts.chat](https://github.com/f/prompts.chat) 的公开模板，关键词在本机筛选。请检查模板内容后再使用。
 - 两个网址的浏览器存储相互独立，请先复制需要的提示词。分享链接不会附带输入、偏好或历史。
