@@ -1,3 +1,4 @@
+import {isLocal,webBase,website,usage,source as companionDownload,connectTabs,localStatus,runLocal,transferData,partNames,describe} from './companion.js';
 import {parseHandoff,composeHandoff} from './handoff.js';
 import {targets,formatPrompt,targetHint,learnPreferences,automaticPreferences,learnFromDraft,corrections,reasons,revisionPlan,feedbackStats} from './profile.js';
 import {mountReverse} from './reverse.js';
@@ -440,11 +441,105 @@ let lastSurprise='',choices=[],picks=[],round=0,sourceLabel='',visits=[],fromPag
 // A user-entered API key only lives in this document. Never put it in preferences or drafts.
 let skipHomeTour=false;
 let mode=storage('mode','')==='handoff'?'handoff':storage('mode','')==='offline'?'offline':'',statusRequest=0,entering=false;
+let linked=false,inbox=null,planRequested=false;
+const handoff=connectTabs({
+ incoming:draft=>{inbox=draft;showParcel()},
+ connected:ok=>{linked=ok;if(!isLocal&&ok&&modal.open&&modal.dataset.panel==='companion'){modal.close();toast('本机工作台已打开，保持此页开启即可接收结果。')}showParcel()},
+ notify:toast
+});
+function showParcel(){
+ const bar=$('#parcel');
+ if(!bar)return;
+ const canReturn=isLocal&&linked&&page==='studio'&&d.id;
+ bar.hidden=!(inbox||canReturn);
+ bar.innerHTML=inbox?'<span>'+esc(isLocal?'有一份来自镜像的草稿':'本机工作台已送回作品')+'</span>'+btn('view-parcel','查看内容','textbutton')+btn('skip-parcel','忽略','textbutton'):
+ canReturn?'<span>已连接到刚才打开的镜像页</span>'+btn('return-parcel','送回镜像','textbutton'):'';
+}
+function parcelData(){
+ const sections=d.id&&page==='studio'?d.sections:null;
+ const origins=Object.fromEntries(Object.keys(partNames).map(k=>[k,sectionOrigin(d,k)]));
+ return transferData({idea:d.idea,extra:d.extra,sections,origins})
+}
+function parcelPreview(x){
+ return '<details class="carryPreview"><summary>查看将传递的文字</summary><pre>'+esc(describe(x))+'</pre></details>'
+}
+function goLocal(){
+ const parcel=parcelData();
+ apiPane('companion','在电脑上使用套餐','api-back',
+  '<div class="pcSteps"><div class="pcIntro">'+I('spark',22)+'<div><strong>用自己的 ChatGPT 套餐</strong><p>免 API Key，登录和生成都在本机工作台完成。网页版无需安装的套餐授权仍需官方批准。</p></div></div>'+
+  '<ol><li><b>启动 Forma 电脑伴侣</b><p>Windows 免安装包解压后双击 Start-Forma.cmd。使用源码包需先有 Node.js 22 及以上版本，解压后进入 companion 文件夹，运行启动脚本。</p><a href="'+companionDownload+'" rel="noopener noreferrer" target="_blank">下载源码包</a>　<a target="_blank" rel="noopener noreferrer" href="https://github.com/playerC0419/forma/tree/main/companion">使用说明</a></li>'+
+  '<li><b>在同一台电脑上打开工作台</b><p>保持伴侣运行。在新标签页登录 ChatGPT 并允许使用套餐。完成创作后，可把五段提示词送回这里。</p></li></ol>'+
+  (parcel?parcelPreview(parcel)+'<p>仅在你点击带入时发送上面列出的文字。图片、其他作品、密钥和登录凭据不会传递。</p>':'<p>此功能适用于电脑浏览器。手机仍可使用 ChatGPT 协作或自行连接 API。</p>')+
+  '<div class="pcActions">'+(parcel?btn('launch-with','带入内容并打开','primary'):'')+btn('launch-pc',parcel?'打开空白工作台':'已启动，打开本机工作台',parcel?'ghost':'primary')+'</div><p id="pcReport" role="status"></p></div>')
+}
+function launchPc(include){
+ const report=s=>{const node=$('#pcReport');if(node)node.textContent=s};
+ const ok=handoff.launch(include?parcelData():null,()=>report('没有收到本机回应。请检查伴侣是否启动、浏览器是否允许弹窗，再重试。'));
+ report(ok?'已请求打开本机工作台，请保留这个标签页。':'浏览器未打开新窗口，请允许弹窗后重试。')
+}
+function viewParcel(out){
+ const item=out?parcelData():inbox;
+ if(!item)return toast('暂无可传递的内容。');
+ if(!out&&(editRow>=0||!canTransfer()))return toast('请先完成当前操作再导入。');
+ if(tour.open)finishTour();
+ openPanel('connection');
+ const tip=out?'只发送下方文字到打开此次工作台的镜像标签页。请确认是你自己的 Forma 页面。':
+   '内容会在当前页面打开。未保存的输入会被替换，请先保留需要的内容。此操作不会调用模型。';
+ apiPane('parcel',out?'确认送回镜像':'接收创作内容','close','<div class="pcSteps"><p>'+tip+'</p><pre>'+esc(describe(item))+'</pre><div class="pcActions">'+btn(out?'confirm-send':'confirm-receive',out?'送回镜像':'在这里打开','primary')+btn('close','暂不处理','ghost')+'</div></div>');
+ stagedParcel={item,out};
+}
+let stagedParcel=null;
+function canTransfer(){
+ return !document.querySelector('[aria-busy="true"],.busyInk')&&!loading
+}
+function finishParcel(out){
+ if(!stagedParcel||stagedParcel.out!==out||modal.dataset.panel!=='parcel')return;
+ const value=stagedParcel.item;stagedParcel=null;modal.close();
+ if(out){if(!handoff.send(value))toast('连接已断开，作品仍保留在本机。');return}
+ if(value!==inbox)return toast('内容已更新，请重新查看。');
+ inbox=null;showParcel();
+ switchPage();featureStates={};d={...clone(defaults),idea:value.idea,extra:value.extra};startMode='quick';
+ if(Object.values(value.sections).some(s=>s.trim())){
+   const ai=Object.values(value.origins).includes('ai');
+   useResult({idea:value.idea,sections:value.sections,title:isLocal?'从镜像带入':'本机工作台',ai,sectionOrigins:value.origins},ai?'AI · 导入':'导入');
+   d.extra=value.extra;record();workspace(true);
+ }else{home(true)}
+ showParcel();toast('已带入，可继续编辑。')
+}
+function localChoices(row){
+ const active=mode==='plan'&&smart();
+ const title=engine.stopped?'请重新启动电脑伴侣':engine.available?'已验证 · '+esc(engine.model):engine.signed?'登录后需要完成验证':'使用 ChatGPT 登录';
+ return '<div class="pcSteps"><div class="pcIntro">'+I('spark',22)+'<div><strong>'+title+'</strong><p>授权与模型调用在此电脑上完成。验证及创作会消耗你的套餐用量。</p></div></div>'+
+ '<a href="/connect" target="_blank" rel="noopener noreferrer" data-action="local-connect" class="pcConnect" data-oai-siwc-button>'+(engine.available?'管理模型或断开登录':engine.signed?'打开验证页':'使用 ChatGPT 登录')+'</a>'+
+ '<div class="pcActions">'+btn('local-check','重新检测','ghost')+'<a href="'+usage+'" rel="noopener noreferrer" target="_blank">管理用量</a></div>'+
+ '<div class="modeList">'+(engine.available?row('plan','spark','用 ChatGPT 套餐创作','本次使用 '+esc(engine.model)+'，按你的套餐限额计量。',active):'')+
+ row('offline','library','用本地模板','本地创作不调用模型。',mode==='offline')+
+ row('handoff','spark','手动与 ChatGPT 协作','用复制和导入的方式处理已有结果。',mode==='handoff')+
+ '</div><p>使用其他服务商请回到 <a href="'+website+'" target="_blank" rel="noopener noreferrer">Forma 镜像</a>。两个站点分别保存历史和偏好。</p></div>'
+}
+function usageBar(){
+ const bar=$('#pcPlan');if(!bar)return;
+ const ok=mode==='plan'&&smart();
+ bar.hidden=!ok;
+ if(ok)bar.innerHTML='<span>使用 ChatGPT 套餐 · '+esc(engine.model)+'</span><a href="'+usage+'" target="_blank" rel="noopener noreferrer">管理用量</a>';
+}
+function localModel(path,init,ticket){
+ if(mode!=='plan'||!smart()||!isLocal)throw Error('请先在本机授权 ChatGPT 套餐。');
+ const model=engine.model;
+ return runLocal(path,init.body,init.signal).then(r=>{
+   if(ticket!==pending||mode!=='plan'||model!==engine.model)throw new DOMException('连接已切换','AbortError');
+   if(r.status===401){engine.available=false;mode='offline';showConnection();toast('套餐连接已到期，请重新登录。')}
+   if(r.status===429)toast('套餐额度或请求频率受限，可在「管理用量」中查看。');
+   return r
+ })
+}
+
+
 const apiName=()=>sessionApi?.model||'';
 const apiReady=()=>!!sessionApi;
-const smart=()=>mode==='api'&&apiReady();
-const modelName=apiName;
-const modeName=()=>smart()?providerName()+' API':mode==='handoff'?'ChatGPT 协作':'本地模板';
+const smart=()=>mode==='plan'?isLocal&&!!engine.available:mode==='api'&&apiReady();
+const modelName=()=>mode==='plan'?engine.model||'':apiName();
+const modeName=()=>mode==='plan'&&smart()?'ChatGPT 套餐':smart()?providerName()+' API':mode==='handoff'?'ChatGPT 协作':'本地模板';
 function connectionLink(vision=false){
  return btn(vision?'vision-providers':'connection',vision?'选择图文模型':smart()?'切换连接':mode==='handoff'?'切换方式':'接入 AI','gateLink','aria-haspopup="dialog"')
 }
@@ -467,23 +562,25 @@ function limitsPanel(){
  }).join('');
  return '<p class="limitsIntro">无 AI 时，六种模式都能打开。带灰色锁的操作需要连接模型。</p>'+
   '<table class="limitsTable" aria-label="六种模式的功能对照"><thead><tr><th scope="col">工作模式</th><th scope="col">无 AI 可用</th><th scope="col">连接 AI 后</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-  '<p class="limitsNote">联网查找模板需要网络。AI 看图需要支持图片的模型。选择目标格式只会改变提示词的写法。ChatGPT 协作在外部完成，站内 AI 需连接 API。</p>'+
+  '<p class="limitsNote">联网查找模板需要网络。AI 看图需要支持图片的模型。选择目标格式只会改变提示词的写法。电脑伴侣可使用自己的 ChatGPT 套餐。纯网页端可自备 API Key，或使用手动协作。</p>'+
   '<div class="modelButtons">'+btn('close',smart()?'知道了':'继续本地创作','ghost')+btn('connection',I('tune',16)+(smart()?'管理连接':'接入 AI'),'primary')+'</div>'
 }
 function renderUsage(){
+ showParcel();
  const line=$('#plan-usage');
  if(!line)return;
  line.hidden=false;
- const content=smart()?esc(providerName())+' API · '+esc(modelName())+' · 按服务商规则计费':
+ const content=mode==='plan'&&smart()?'<span>正在使用 ChatGPT 套餐</span>'+connectionLink():smart()?esc(providerName())+' API · '+esc(modelName())+' · 按服务商规则计费':
    mode==='handoff'?'<span>ChatGPT 协作 · 在 ChatGPT 内粘贴发送</span>'+connectionLink():'<span>当前使用本地模板</span>'+connectionLink()+limitsLink();
  if(line.innerHTML!==content)line.innerHTML=content
 }
 function showConnection(){
+ usageBar();showParcel();
  const b=$('#connection');
  b.hidden=false;
  b.classList.toggle('online',smart());
  b.classList.toggle('cooperate',mode==='handoff');
- b.innerHTML=(smart()?'<i></i>':I('spark',16))+'<span>'+esc(smart()?providerName():mode==='handoff'?'ChatGPT 协作':'接入 AI')+'</span>'+I('down',14);
+ b.innerHTML=(smart()?'<i></i>':I('spark',16))+'<span>'+esc(smart()?(mode==='plan'?'ChatGPT 套餐':providerName()):mode==='handoff'?'ChatGPT 协作':'接入 AI')+'</span>'+I('down',14);
  b.setAttribute('aria-label',(smart()?'管理 AI 连接':mode==='handoff'?'ChatGPT 协作':'接入 AI')+'，切换创作方式，当前为'+modeName());b.title='切换创作方式';
  renderUsage();positionTour();restoreFeatureConnection();
  const cost=$('#revisionCost');if(cost)cost.textContent=revisionCost();
@@ -505,7 +602,8 @@ function saveMode(next){
  showConnection();if(editRow<0&&$('#reviewSpace'))drawReview()
 }
 function confirmMode(next){
- if(!['offline','api','handoff'].includes(next))return;
+ if(!['offline','api','handoff','plan'].includes(next)||next==='plan'&&(!isLocal||!engine.available))return;
+ if(isLocal)planRequested=next==='plan';
  if(page==='home')skipHomeTour=true;
  if(next==='api'&&!apiReady())return;
  const leaveMatch=page==='matching'&&next!==mode;
@@ -517,7 +615,7 @@ function confirmMode(next){
 async function updateStatus(){
  const ticket=++statusRequest;
  let next;
- try{
+ if(isLocal)next=await localStatus(timedSignal(4000));else try{
   const resp=await fetch('https://forma-mirror.wjciajackson.chatgpt.site/api/status',{method:'POST',mode:'cors',referrerPolicy:'origin',cache:'no-store',credentials:'omit',redirect:'error',signal:timedSignal(7000)});
   if(!resp.ok)throw Error();
   next=await resp.json()
@@ -527,6 +625,11 @@ async function updateStatus(){
  if(document.body.classList.contains('opening'))showConnection();
  await welcome;
  if(ticket!==statusRequest)return;
+ if(isLocal){
+  const activate=engine.available&&(planRequested||mode==='plan'||!mode||(!guideReady&&storage('mode','')==='plan'));
+  if(activate){const fresh=mode!=='plan';mode='plan';planRequested=false;save('mode',mode);if(fresh){if(modal.open&&modal.dataset.panel==='connection')modal.close();toast('已连接 ChatGPT 套餐，点击创作时才会调用。')}}
+  else if(!engine.available&&mode==='plan'){mode='offline';toast('连接已断开，已切换为本地模板。')}
+ }
  const first=!mode||(mode==='api'&&!apiReady());
  const initial=!guideReady;
  guideReady=true;
@@ -586,6 +689,7 @@ function apiPane(view,title,back,content){
  $('.apiBack',modal).focus({preventScroll:true})
 }
 function showApiCatalog(reset=false){
+ if(isLocal)return openPanel('connection');
  if(reset){providerQuery='';providerGroup='全部'}
  const providers=apiDirectory();
  if(!providers.length){
@@ -686,11 +790,15 @@ function modePanel(){
  return connectionChoices(row)
 }
 function configMode(next){
+ if(next==='companion'&&!isLocal)return goLocal();
+ if(next==='plan'&&isLocal)return confirmMode(next);
+ if(next==='api'&&isLocal)return openPanel('connection');
  if(next==='offline'||next==='handoff')return confirmMode(next);
  if(next==='api')return showApiCatalog(true);
 }
 async function modelRequest(path,init,ticket){
  if(ticket!==pending)throw new DOMException('已取消','AbortError');
+ if(isLocal)return localModel(path,init,ticket);
  const connection=sessionApi;
  if(!smart())throw Error('请先验证 API Key。');
  const res=await fetch('https://forma-mirror.wjciajackson.chatgpt.site'+path.replace('/api/','/api/provider/'),{...init,headers:{...init.headers,...providerHeaders(connection)},cache:'no-store',redirect:'error',credentials:'omit',mode:'cors',referrerPolicy:'origin'});
@@ -1378,7 +1486,7 @@ function choose(el,which){
  }
  $('.opt[aria-pressed=true]',menu)?.focus({preventScroll:true})
 }
-function switchPage({keepScroll=false}={}){hideIdleHint();dropFeature();cancelReview();matchingController?.abort();matchingController=null;finishTour();notice.classList.remove('visible');clearTimeout(editTimer);pending++;if(modal.open)modal.close();closeMenu();if(!keepScroll)window.scrollTo(0,0)}
+function switchPage({keepScroll=false}={}){queueMicrotask(showParcel);hideIdleHint();dropFeature();cancelReview();matchingController?.abort();matchingController=null;finishTour();notice.classList.remove('visible');clearTimeout(editTimer);pending++;if(modal.open)modal.close();closeMenu();if(!keepScroll)window.scrollTo(0,0)}
 function take(t){
  if(!t)return;
  const rematch=modal.open&&panel==='rematch';
@@ -1508,6 +1616,7 @@ function workspace(scroll=false){
 }
 function fit(el){el.style.height='0px';el.style.height=Math.ceil(el.scrollHeight+2)+'px'}
 function results(){
+ showParcel();
  const output=$('#output');if(!output)return;
  const t=tNow();
  $('#resultCredit').innerHTML=resultCredit(d);
@@ -1665,7 +1774,7 @@ async function askForCards(force=false){
   }
  }catch(error){
   if(ticket!==pending)return;
-  const why=error.status===401?'请检查 API Key 和项目权限。':error.status===429?'模型额度不足或请求过于频繁。':'';
+  const why=error.status===401?(isLocal?'请在本机重新连接 ChatGPT 套餐。':'请检查 API Key 和项目权限。'):error.status===429?'模型额度不足或请求过于频繁。':'';
   d.matchNote=why+(force?'这次没能生成新的选图，已保留原来的内容。':'AI 匹配暂时不可用，已采用本地模板。可点「更换模板」手动选择。')
  }finally{if(matchingController===controller)matchingController=null}
  if(ticket===pending){showBrief();}
@@ -2015,7 +2124,16 @@ document.addEventListener('click',async e=>{
  case 'skip':return exitExplore();
  case 'mix':return finishExplore();
  case 'limits':return openPanel('limits');
+ case 'launch-pc':return launchPc(false);
+ case 'launch-with':return launchPc(true);
+ case 'view-parcel':return viewParcel(false);
+ case 'return-parcel':return viewParcel(true);
+ case 'confirm-receive':return finishParcel(false);
+ case 'confirm-send':return finishParcel(true);
+ case 'skip-parcel':inbox=null;return showParcel();
+ case 'local-check':if(isLocal){planRequested=true;await updateStatus();if(!engine.available)toast('暂未连接。请在登录页完成验证。')}return;
  case 'vision-providers':
+   if(isLocal)return openPanel('connection');
    openPanel('connection');providerQuery='';providerGroup='可传图';return showApiCatalog();
  case 'connection':{
    openPanel(action);
@@ -2145,15 +2263,17 @@ function joinedSignals(inputs){
  return c.signal
 }
 function connectionChoices(row){
+ if(isLocal)return localChoices(row);
  const prev=byProvider(storage('lastProvider',''));
  const resume=smart()?btn('quick-disconnect','断开并清除密钥','textbutton disconnectNow'):
    prev?btn('reconnect-quick',apiBadge(prev)+'重新连接 '+esc(prev.name),'resumeKey','data-v="'+esc(prev.id)+'"'):'';
  return '<p class="modeHint">可以随时切换，当前草稿会保留。</p><div class="modeList">'+
+  row('companion','spark','ChatGPT 套餐<em class="apiTotal">电脑伴侣</em>','在电脑本机授权和创作，可带入草稿并送回结果。无需 API Key。',false)+
   row('handoff','spark','用 ChatGPT 协作<em class="apiTotal">无需密钥</em>','复制任务，在自己的 ChatGPT 里发送。把回复贴回来，继续逐段编辑。',mode==='handoff')+
   row('api','tune',smart()?esc(providerName())+' · 已连接':'API Key · 站内生成',smart()?esc(apiName())+'。点此切换平台或模型。':'支持 OpenAI、Claude、Gemini、DeepSeek 等。使用自己的密钥，按用量计费。',smart())+
   resume+
   row('offline','library','用本地模板','无需账号，直接选图、生成和编辑。',!smart()&&mode!=='handoff')+
-  '</div><p class="modeFine">ChatGPT 协作不读取登录状态。本站暂不能直接调用你的套餐额度。'+limitsLink()+'</p>'
+  '</div><p class="modeFine">电脑伴侣需在本机启动。纯网页模式不会读取 ChatGPT 登录状态或消耗套餐额度。'+limitsLink()+'</p>'
 }
 function handoffTools(){
  return '<div class="relayTools">'+btn('handoff-prompt',I('spark',16)+'用 ChatGPT 优化','relayTool')+btn('handoff-execute','在 ChatGPT 运行','relayTool')+'</div>'
@@ -2217,6 +2337,7 @@ window.addEventListener('pageshow',e=>{
  if(e.persisted){if(modal.open&&panel==='connection')modal.close();showConnection()}
 });
 function pocketTools(){
+ if(isLocal)return '<div class="pocketTools"><a href="'+website+'" class="originalLink" target="_blank" rel="noopener noreferrer">打开网页版</a></div>';
  const icon='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2M12 14V2m-4 4 4-4 4 4"/></svg>';
  return '<div class="pocketTools">'+(!window.navigator.standalone&&!window.matchMedia?.('(display-mode: standalone)').matches?btn('pocket-install',icon+'添加到主屏幕',''): '')+btn('pocket-share','<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.8"/><circle cx="18" cy="5" r="2.8"/><circle cx="18" cy="19" r="2.8"/><path d="M7.5 10.7l8-4.4m-8 7 8 4.4"/></svg>'+'分享 Forma','')+'<a class="originalLink" href="https://forma-pocket.wjciajackson.chatgpt.site/" target="_blank" rel="noopener noreferrer">原站</a></div>';
 }
@@ -2235,6 +2356,10 @@ function pocketShare(){
  navigator.share({title:'Forma · 口袋工作台',url:'https://playerc0419.github.io/forma/'}).catch(err=>{if(err.name!=='AbortError')toast('暂时无法分享，请点「复制网址」。')})
 }
 
+if(isLocal){
+ document.title='Forma · 电脑伴侣';
+ document.addEventListener('click',e=>{if(e.target.closest('[data-action="local-connect"]'))planRequested=true});
+}
 personalize();home();
 const intro=arrive().catch(()=>document.body.classList.remove('arriving'));
 // Consent precedes connection, target, tours and deep links, independently of network speed.
@@ -2245,6 +2370,7 @@ const welcome=intro.then(async()=>{
  trySample()
 });
 function trySample(){
+ if(location.hash==='#companion'&&!isLocal){history.replaceState(null,'',location.pathname+location.search);finishTour();openPanel('connection');goLocal();return}
  if(location.hash==='#guide'){
    history.replaceState(null,'',location.pathname+location.search);
    requestedGuide=true;offerGuide();return

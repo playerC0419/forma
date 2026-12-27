@@ -10,7 +10,7 @@
 <meta property="og:description" content="选图理清需求，编辑、拆解、组合提示词。试试六种不同的创作方式。">
 <meta property="og:image" content="https://playerc0419.github.io/forma/icon-512.png">
 <meta property="og:url" content="https://playerc0419.github.io/forma/">
-<meta name="description" content="选图整理想法，生成可以直接使用的提示词。支持本地模板、ChatGPT 协作和自备 API Key。">
+<meta name="description" content="选图整理想法，生成可以直接使用的提示词。支持本地模板、电脑伴侣、ChatGPT 协作和自备 API Key。">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forma">
@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="./discover.css">
 <link rel="stylesheet" href="./lab.css">
 <link rel="stylesheet" href="./connect.css">
+<link rel="stylesheet" href="./companion.css">
 </head>
 <body class="arriving">
 <div class="backdrop" aria-hidden="true"><canvas id="silk"></canvas></div>
@@ -56,6 +57,7 @@
   </div>
   <button type="button" data-action="dismiss-hint" class="icon" aria-label="关闭提示"><i data-i="close"></i></button>
 </aside>
+<div id="pcPlan" class="pcNotice" hidden></div><div id="parcel" class="pcNotice" role="status" hidden></div>
 <main id="app"></main>
 <div id="menu" class="popover" hidden></div>
 <dialog id="modal" aria-labelledby="dialogTitle"></dialog>

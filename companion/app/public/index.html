@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://cdn.jsdelivr.net https://forma-mirror.wjciajackson.chatgpt.site">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8fbff">
+<title>Forma · 口袋工作台</title>
+<meta property="og:title" content="Forma · 让想法成形">
+<meta property="og:description" content="选图理清需求，编辑、拆解、组合提示词。试试六种不同的创作方式。">
+<meta property="og:image" content="https://playerc0419.github.io/forma/icon-512.png">
+<meta property="og:url" content="https://playerc0419.github.io/forma/">
+<meta name="description" content="选图整理想法，生成可以直接使用的提示词。支持本地模板、电脑伴侣、ChatGPT 协作和自备 API Key。">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Forma">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<script src="./boot.js" defer></script>
+<link rel="icon" href="./brand.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./explore.css"><link rel="stylesheet" href="./brief.css">
+<link rel="stylesheet" href="./modes.css">
+<link rel="stylesheet" href="./reverse.css">
+<link rel="stylesheet" href="./fusion.css">
+<link rel="stylesheet" href="./discover.css">
+<link rel="stylesheet" href="./lab.css">
+<link rel="stylesheet" href="./connect.css">
+<link rel="stylesheet" href="./companion.css">
+</head>
+<body class="arriving">
+<div class="backdrop" aria-hidden="true"><canvas id="silk"></canvas></div>
+<header class="mast">
+ <button class="brand" aria-label="Forma 首页"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+   <defs><linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="5" y1="3" x2="32.2" y2="38"><stop stop-color="#23c3bb"/><stop offset=".48" stop-color="#3b97ed"/><stop offset="1" stop-color="#7361e9"/></linearGradient></defs>
+   <g fill="url(#ribbon)">
+    <path d="M5 13.8C5 7.3 9.3 3 15.8 3H37L33.8 8a11 11 0 0 1-9.7 5H15C10 13 7.3 15 5 18z"/>
+    <path d="M5 23.8c0-5.4 4-8.7 9.8-8.7H30L27 20a11.3 11.3 0 0 1-10 5H14c-4.4 0-7 1.6-9 4.1z"/>
+    <path d="M5 35c0-5.5 4-8 10.3-8H19l-3.4 5.7A10.3 10.3 0 0 1 6.7 38H5z"/>
+   </g>
+  </svg><span>Forma</span></button>
+ <nav aria-label="主导航">
+  <button id="connection" data-action="connection" hidden></button>
+  <button data-action="history" aria-label="历史记录"><i data-i="history"></i><span>历史记录</span></button>
+  <div class="vline"></div>
+  <button id="guide" data-action="guide" class="icon" aria-label="查看本页引导" title="逐步查看本页按钮的用法" aria-haspopup="dialog"><i data-i="help"></i></button>
+  <button data-action="settings" class="icon" aria-label="设置" title="设置"><i data-i="settings"></i></button>
+ </nav>
+</header>
+<aside id="helpHint" aria-label="本页提示" hidden>
+  <div class="hintCopy">
+    <div id="helpTip" role="status" aria-atomic="true">
+      <strong>点上方问号，打开本页引导</strong>
+      <p id="helpExample"></p>
+    </div>
+    <button type="button" data-action="guide" aria-haspopup="dialog">现在看引导</button>
+  </div>
+  <button type="button" data-action="dismiss-hint" class="icon" aria-label="关闭提示"><i data-i="close"></i></button>
+</aside>
+<div id="pcPlan" class="pcNotice" hidden></div><div id="parcel" class="pcNotice" role="status" hidden></div>
+<main id="app"></main>
+<div id="menu" class="popover" hidden></div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourDesc">
+ <div class="tourFocus" aria-hidden="true"></div>
+ <div class="tourWave" aria-hidden="true"></div>
+ <section class="tourCard">
+  <div class="tourBody">
+   <div class="tourContent" aria-live="polite" aria-atomic="true">
+    <div class="tourHead"><span class="tourGlyph" aria-hidden="true"></span><h2 id="tourTitle"></h2><span class="tourPosition"><span id="tourCount"></span><span id="tourDots" aria-hidden="true"></span></span></div>
+    <p id="tourDesc"></p>
+   </div>
+   <div class="tourActions">
+    <button type="button" id="tourSkip" aria-label="跳过新手引导">跳过</button>
+    <button type="button" id="tourEdit" hidden>现在编辑</button>
+    <button type="button" id="tourPrev">上一步</button>
+    <button type="button" id="tourNext" class="primary" autofocus>下一步</button>
+   </div>
+   <label class="tourSilence"><input id="tourMute" type="checkbox">不再自动显示引导</label>
+  </div>
+ </section>
+</dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<script type="module" src="./app.js"></script>
+<noscript>请开启 JavaScript，或<a href="https://forma-pocket.wjciajackson.chatgpt.site/" rel="noreferrer">访问 Forma 原站</a>。</noscript></body></html>

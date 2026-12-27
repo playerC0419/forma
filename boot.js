@@ -1,5 +1,5 @@
 'use strict';
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+if(location.origin==='https://playerc0419.github.io'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
 window.addEventListener('load',()=>{
  setTimeout(()=>{
  if(window.formaReady||document.querySelector('#app button'))return;

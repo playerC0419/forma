@@ -1,0 +1,112 @@
+.fusion{
+ --fu-line:#dce6f5;--fu-muted:#657590;--fu-blue:#275dc3;
+ display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);
+ align-items:start;gap:20px;line-height:1.65;color:var(--ink);padding-bottom:24px
+}
+.fusion .fu-main{display:grid;gap:18px;min-width:0}
+.fusion .fu-card{background:#ffffffed;border:1px solid var(--fu-line);border-radius:23px;box-shadow:var(--shadow);padding:20px;min-width:0}
+.fusion h3{font-size:17px;font-weight:650;letter-spacing:-.02em}
+.fusion h3 span,.fusion .fu-goal label span{margin-left:6px;color:var(--fu-muted);font-size:13px;font-weight:450;letter-spacing:0}
+.fusion h4{margin:0;color:#40547e;font-size:14px;font-weight:630}
+.fusion .fu-row,.fusion .fu-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fusion .fu-row{justify-content:space-between}
+.fusion .fu-actions{gap:4px}
+.fusion .fu-btn{min-height:33px;border-radius:9px;font-size:14px;color:var(--fu-blue);gap:5px;padding:4px 8px;line-height:1.55}
+.fusion .fu-btn:hover:not(:disabled){color:#184ecf;background:#edf4ff}
+.fusion .fu-btn:disabled{cursor:not-allowed;opacity:.52}
+.fusion .fu-outline{background:white;box-shadow:inset 0 0 0 1px #d4e0f4}
+.fusion .fu-blue{background:#e8f1ff}
+.fusion .fu-goal{margin-bottom:18px}
+.fusion .fu-goal label{font-size:16px;font-weight:630;display:block;margin-bottom:8px}
+.fusion textarea{font-size:15px;line-height:1.7;resize:vertical;min-height:55px;max-height:60vh}
+.fusion .fu-goal textarea,.fusion .fu-edit textarea{border-radius:13px;padding:10px 12px;border:1px solid var(--fu-line);background:#f7faff}
+.fusion .fu-goal textarea:focus,.fusion .fu-edit textarea:focus,.fusion .fu-source:focus-within{box-shadow:0 0 0 3px #467ef21a;border-color:#94b4fc}
+.fusion .fu-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.fusion .fu-single{grid-template-columns:minmax(0,1fr)}
+.fusion .fu-source{border:1px solid var(--fu-line);background:linear-gradient(150deg,#f7faff,white 72%);padding:8px 12px 12px;border-radius:14px}
+.fusion .fu-source .fu-row{flex-wrap:nowrap;margin-right:-5px}
+.fusion .fu-source label{display:flex;align-items:center;gap:7px;min-width:0;color:#445677;font-weight:570;font-size:14px}
+.fusion .fu-source label span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fusion .fu-source .fu-btn{color:var(--fu-muted)}
+.fusion .fu-source textarea{margin-top:6px}
+.fusion .fu-stamp{flex:none;display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:7px;font-size:13px;line-height:1;font-weight:650;background:#e1ecff;color:#2753c2}
+.fusion .fu-B{background:#d8f5f0;color:#156e69}
+.fusion .fu-C{background:#efe8ff;color:#643ab8}
+.fusion .fu-D{background:#fff0d8;color:#945105}
+.fusion .fu-meta,.fusion .fu-note,.fusion .fu-history p{font-size:13px;color:var(--fu-muted);overflow-wrap:anywhere}
+.fusion .fu-meta{margin-top:10px;gap:5px}
+.fusion .fu-history{margin:7px 0 14px;border-radius:12px;background:#f3f7ff;padding:6px;overflow:auto;max-height:228px}
+.fusion .fu-history p{padding:10px}
+.fusion .fu-history .fu-btn{width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;color:#36476a;padding:9px}
+.fusion .fu-history :is(strong,span){text-overflow:ellipsis;overflow:hidden}
+.fusion .fu-history span{font-size:13px;color:var(--fu-muted)}
+.fusion .fu-map{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 10px}
+.fusion .fu-map span,.fusion .fu-repeat{font-size:13px;color:#426096;background:#eff5ff;display:inline-block;border-radius:8px;padding:3px 9px}
+.fusion .fu-group{margin-top:15px;padding-top:12px;border-top:1px solid #e4ebf6}
+.fusion .fu-group>.fu-row .fu-btn{font-size:13px}
+.fusion .fu-fragments>.fu-note{margin-top:6px}
+.fusion .fu-jump{display:none}
+.fusion .fu-piece{margin:6px 0;border-radius:12px;background:#f6f9ff;border:1px solid #edf3fe;overflow-wrap:anywhere}
+.fusion .fu-piece:focus-within{border-color:#8cb4ff}
+.fusion .fu-piece>.fu-row{align-items:flex-start;flex-wrap:nowrap;gap:0}
+.fusion .fu-piece>.fu-row>.fu-btn{margin:6px 4px 0 0;color:#5672a6}
+.fusion .fu-piece label{flex:1 1 auto;display:flex;align-items:flex-start;min-width:0;gap:8px;padding:10px 5px 10px 12px;font-size:15px;cursor:pointer;line-height:1.68}
+.fusion .fu-piece input{flex:none;margin:4px 2px 0 0;accent-color:#356bea;cursor:pointer;width:16px;height:16px}
+.fusion .fu-piece input:focus-visible{outline:2px solid #4e84f6;outline-offset:2px}
+.fusion .fu-piece label>span:last-child{white-space:pre-wrap;min-width:0}
+.fusion .fu-piece label:has(:not(:checked)[type=checkbox]){color:var(--fu-muted)}
+.fusion .fu-piece:has(input:not(:checked)){background:transparent;border-color:var(--fu-line)}
+.fusion .fu-repeat{padding:0 7px;white-space:nowrap;background:#e1f5ef;color:#1a7167;margin-left:6px}
+.fusion .fu-edit{padding:2px 10px 10px}
+.fusion .fu-edit textarea{background:white;margin-bottom:7px}
+.fusion .fu-edit select{font:inherit;font-size:14px;border:1px solid #d1def5;color:#344d82;border-radius:8px;padding:5px;background:white;min-height:33px;cursor:pointer}
+.fusion .fu-preview{position:sticky;top:16px;background:linear-gradient(160deg,#fff 50%,#f5faff);display:flex;flex-direction:column}
+.fusion .fu-preview h3{display:flex;align-items:center;gap:9px}
+.fusion .fu-preview h3:before{content:"";width:5px;height:17px;border-radius:5px;background:linear-gradient(#41bad0,#376df7)}
+.fusion .fu-preview .fu-meta{margin:5px 0 12px}
+.fusion .fu-tabs{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;padding:4px;background:#f0f5fc;gap:6px;margin:12px 0 7px}
+.fusion .fu-tabs [aria-pressed=true]{background:white;box-shadow:0 2px 8px #364c7824;color:#164fcb;font-weight:600}
+.fusion .fu-placeholder{display:grid;justify-items:center;gap:8px;padding:58px 8px;text-align:center;background:radial-gradient(ellipse 55% 46% at 50% 32%,#e8f1ff,transparent)}
+.fusion .fu-placeholder h4{font-size:16px;color:#334468;margin-top:7px}
+.fusion .fu-placeholder p{font-size:14px;color:var(--fu-muted)}
+.fusion .fu-placeholder .fu-btn{margin-top:9px;min-height:38px;padding:5px 14px}
+.fusion .fu-output{max-height:clamp(185px,calc(100svh - 420px),520px);overflow:auto;word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.84;padding:12px 6px 14px 0;font-size:15px;border-top:1px solid #e2eaf7;scrollbar-width:thin}
+.fusion .fu-bottom{border-top:1px solid var(--fu-line);padding-top:14px}
+.fusion .fu-bottom .fu-note{margin:7px 0 14px;line-height:1.65}
+.fusion .fu-next{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
+.fusion .fu-bottom .fu-btn{width:100%;min-height:42px;border-radius:12px;font-size:15px;font-weight:550}
+.fusion .fu-ai{color:white;background:linear-gradient(108deg,#326eea,#4858db 68%,#367ece)}
+.fusion .fu-ai:hover:not(:disabled){color:white;background:linear-gradient(108deg,#205ada,#3043cb 68%,#216eba);box-shadow:0 5px 15px #3c75ef2e}
+.fusion .fu-dark{background:#1d2941;color:#fff}
+.fusion .fu-dark:hover:not(:disabled){background:#2f4165;color:white}
+.fusion .fu-warnings{margin:0 0 12px;background:#fff8e9;color:#835723;padding:10px 12px;border:1px solid #f4e3bd;border-radius:12px;font-size:13px}
+.fusion .fu-warnings strong{margin-right:6px}
+.fusion .fu-warnings .fu-actions{margin-top:6px}
+.fusion .fu-warnings .fu-btn{background:#ffefcd;color:#844c09;font-size:13px;min-height:29px;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:861px) and (max-height:635px){.fusion .fu-preview{position:static}}
+@media(max-width:990px){
+ .fusion{gap:14px}
+ .fusion .fu-card{padding:16px}
+ .fusion .fu-sources{gap:8px}
+}
+@media(max-width:860px){
+ .fusion{grid-template-columns:minmax(0,1fr)}
+ .fusion .fu-jump{display:inline-flex}
+ .fusion .fu-preview{position:static}
+ .fusion .fu-output{max-height:52svh}
+ .fusion .fu-placeholder{padding:24px 4px}
+}
+@media(max-width:560px){
+ .fusion .fu-card{border-radius:18px;padding:14px}
+ .fusion .fu-sources{grid-template-columns:minmax(0,1fr)}
+ .fusion .fu-source textarea{height:94px}
+ .fusion textarea{font-size:16px}
+ .fusion .fu-piece label{padding-left:9px;gap:6px}
+ .fusion .fu-piece>.fu-row>.fu-btn{margin-right:0}
+ .fusion .fu-fragments .fu-btn{padding-inline:6px}
+ .fusion .fu-btn{min-height:36px}
+ .fusion .fu-meta{margin-top:8px}
+ .fusion .fu-actions{gap:2px}
+ .fusion .fu-sources .fu-source{padding-top:5px}
+ .fusion .fu-bottom .fu-btn{font-size:14px}
+}

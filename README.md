@@ -13,6 +13,12 @@
 | 反向解析 | 拆解示例文字，或从图片提取画幅、配色和明暗。 |
 | 实验室 | 贴入两版输出，逐项对比和评分。 |
 
+## 使用自己的 ChatGPT 套餐
+
+[在镜像中打开电脑伴侣说明](https://playerc0419.github.io/forma/#companion) · [安装与隐私说明](companion/README.txt) · [源码下载](https://github.com/playerC0419/forma/archive/refs/heads/main.zip)
+
+电脑上启动伴侣后，在同一台电脑的镜像中点「接入 AI」→「ChatGPT 套餐」。可带入文字草稿，在独立的本机工作台授权及创作，完成后可选择送回提示词。无需 API Key。网页版与本机端分别保存历史和偏好，网页本身没有直接使用套餐的权限。
+
 ## 连接与隐私
 
 - 本地模板无需密钥。ChatGPT 协作需要自己复制任务、提交并粘贴回复。

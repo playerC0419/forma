@@ -1,0 +1,58 @@
+.mast #connection{font-size:14px;max-width:195px;color:#215bd5;border:1px solid #c9ddff;background:linear-gradient(110deg,#e7f2ff,#f1efff);transition:transform .2s ease,box-shadow .2s ease}
+.mast #connection:hover,.relayTool:hover{box-shadow:0 4px 12px #2660d71c;transform:translateY(-1px)}
+.mast #connection.online,.mast #connection.cooperate{background:#e6faf5;border-color:#abe9db;color:#007762}
+.mast #connection span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mast #connection svg{flex-shrink:0}
+#plan-usage{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:14px;line-height:1.5}
+#plan-usage[hidden]{display:none}
+.handoff .modeIcon{background:#d9f7ef;color:#027764}
+.handoff .apiTotal{background:#dff6f2;color:#047966;font-weight:550;font-size:13px;font-style:normal;border-radius:9px;padding:3px 6px;white-space:nowrap;margin-left:6px}
+.modeRow.handoff{display:flex;flex-wrap:nowrap;justify-content:flex-start;margin:0;text-align:left;gap:14px}
+.modeRow.handoff[aria-pressed=true]{border-color:#69c9b6;background:linear-gradient(120deg,#ecfcfa,#f4faff)}
+.modeRow.handoff .modeActive{color:#007e6a}
+.modeList .modeRow{width:100%;align-items:center}
+.modeList .disconnectNow{color:#ab2f4c;font-size:15px;margin:-3px 0 3px;justify-self:end}
+.resumeKey{display:flex;align-items:center;justify-content:center;gap:8px;color:#2a59af;border-radius:12px;background:#f1f6ff;min-height:44px;font-weight:550;font-size:15px}
+.resumeKey .apiBadge{width:24px;height:24px;font-size:13px;border-radius:7px}
+.relayTools{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:9px 0}
+.relayTool{color:#126864;background:#eaf9f6;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 0 auto;min-height:42px;font-size:15px;border-radius:12px;padding:9px;transition:transform .2s ease,box-shadow .2s ease}
+.relayTool+.relayTool{color:#3b567b;background:#f1f5fb}
+#modal[data-panel=relay]{width:min(530px,94vw)}
+.relayIntro{border-radius:17px;background:linear-gradient(108deg,#e2faf6,#eff6ff);padding:16px;color:#15484f;display:flex;gap:10px}
+.relayIntro svg{color:#008a76;flex-shrink:0;margin-top:3px}
+.relayIntro strong,.relayReceive label{font-size:17px;font-weight:650}
+.relayIntro p{font-size:15px;margin:5px 0 0;line-height:1.58;color:#42606b}
+.relayPreview{margin-top:14px}
+.relayPreview summary{color:#35578c;font-size:15px;padding:4px 0;cursor:pointer}
+.relayPreview textarea,.relayReceive textarea{width:100%;line-height:1.55;display:block;margin:9px 0 0;resize:vertical;padding:12px;border-radius:12px;border:1px solid #cedef5;background:#f7faff;color:#142c50;font-size:16px}
+.relayPreview textarea:focus,.relayReceive textarea:focus{background:white;outline:2px solid #a5c2ff}
+.relayActions{margin-top:12px;display:flex;gap:10px}
+.relayActions button{min-height:46px;padding:10px 14px;font-size:16px;display:flex;justify-content:center;align-items:center;gap:5px}
+.relayActions button.primary{flex:1}
+.relayActions button:disabled{opacity:.5}
+.relayReceive{border-top:1px solid #e0e9fa;margin-top:16px;padding-top:16px}
+#relayState,.relayLine{line-height:1.6;font-size:14px;color:#546681;margin:8px 0 0}
+#relayState a{color:#255cc8;text-decoration:underline;text-underline-offset:3px}
+#modal .apiInput,#providerSearch{font-size:16px}
+#modal .modeHint{margin:0 0 13px}
+#modal .modeFine{margin-bottom:2px}
+#modal .modeRow small{font-size:14px}
+#modal .apiInfo,#modal .apiCost,#modal .apiRoute p{line-height:1.51;font-size:14px}
+@media(max-width:520px){
+ .mast #connection{max-width:115px;gap:4px;min-height:36px;padding:0 8px}
+ .mast #connection.cooperate svg{display:none}
+ .mast #connection span{font-size:14px}
+ .modeRow.handoff{gap:10px}
+ .modeList .modeIcon{width:34px;height:34px;border-radius:12px}
+ #modal .modeRow{padding:13px 10px}
+ #modal .modeHint{font-size:15px}
+ .relayTool{font-size:14px;padding:8px 6px}
+ .relayActions button{font-size:15px;padding:10px 12px}
+ .relayIntro{padding:13px}
+ #modal .modeFine{font-size:14px}
+}
+@media(max-width:365px){.mast #connection{max-width:94px}.mast #connection svg,.handoff .apiTotal{display:none}.modeList .modeIcon{display:none}.relayActions button{padding:8px 9px}}
+@media(prefers-reduced-motion:reduce){.relayTool,.mast #connection{transition:none}}
+.modeList .modeActive{white-space:nowrap;flex-shrink:0;display:inline-flex;flex-wrap:nowrap;align-items:center}
+.modeList .modeRow{flex-wrap:nowrap}
+@media(max-width:480px){.modeList .modeActive{font-size:13px}.modeList .modeActive svg{display:none}}
